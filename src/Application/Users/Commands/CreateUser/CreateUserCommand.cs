@@ -4,31 +4,31 @@ using CqrsApiExample.Domain.Common.Results;
 
 namespace CqrsApiExample.Application.Users.Commands.CreateUser;
 
-/// <summary>Registers a new user.</summary>
+/// <summary>Cadastra um novo usuário.</summary>
 /// <remarks>
 ///     <para>
-///         The Application's own input, separate from the API contract: <c>UsersController</c> builds
-///         it from the <c>CreateUserRequest</c> body, so the HTTP shape can change without touching
-///         the use case.
+///         A entrada própria da Application, separada do contrato da API: o <c>UsersController</c> a monta
+///         a partir do corpo <c>CreateUserRequest</c>, para que o formato HTTP possa mudar sem mexer
+///         no caso de uso.
 ///     </para>
 ///     <para>
-///         The values arrive exactly as the client sent them. <see cref="CreateUserCommandValidator" />
-///         checks their format first (empty, too long, not an email); then
-///         <see cref="CreateUserCommandHandler" /> creates the user with <c>User.Create</c>, which
-///         trims them, stores the email lowercase and enforces the invariants again.
+///         Os valores chegam exatamente como o cliente os enviou. O <see cref="CreateUserCommandValidator" />
+///         checa o formato deles primeiro (vazio, longo demais, não é um email); depois o
+///         <see cref="CreateUserCommandHandler" /> cria o usuário com <c>User.Create</c>, que
+///         tira os espaços das pontas, grava o email em minúsculas e garante as invariantes de novo.
 ///     </para>
 ///     <para>
-///         A command, so it lives in <c>.Commands.</c> and its handler writes through the repository
-///         and the unit of work. It still answers with a <see cref="UserDto" /> read model, never the
-///         <c>User</c> entity. A record because it is an immutable value with nothing but data.
+///         Um command, por isso fica em <c>.Commands.</c> e o seu handler grava pelo repositório
+///         e pela unit of work. Mesmo assim responde com um read model <see cref="UserDto" />, nunca com a
+///         entidade <c>User</c>. Um record porque é um valor imutável, só com dados.
 ///     </para>
 /// </remarks>
-/// <param name="Name">The user's first name.</param>
-/// <param name="Surname">The user's last name.</param>
-/// <param name="Email">The email address; it must not belong to another user (409 otherwise).</param>
+/// <param name="Name">O nome do usuário.</param>
+/// <param name="Surname">O sobrenome do usuário.</param>
+/// <param name="Email">O endereço de email; não pode pertencer a outro usuário (senão, 409).</param>
 /// <param name="Password">
-///     The plain password the user will log in with. The handler hashes it; it is never stored
-///     or logged as typed.
+///     A senha em texto puro com a qual o usuário vai fazer login. O handler gera o hash dela; ela nunca
+///     é gravada nem logada como foi digitada.
 /// </param>
 public sealed record CreateUserCommand(
     string Name,
@@ -36,8 +36,8 @@ public sealed record CreateUserCommand(
     string Email,
     string Password) : ICommand<Result<UserDto>>
 {
-    // A record's ToString prints every property. This replaces the generated member list so
-    // the password never shows up in a log or an exception message by accident.
+    // O ToString de um record imprime todas as propriedades. Isto substitui a lista de membros gerada,
+    // para que a senha nunca apareça num log ou numa mensagem de exceção por acidente.
     private bool PrintMembers(StringBuilder builder)
     {
         builder.Append($"Name = {Name}, Surname = {Surname}, Email = {Email}, Password = ***");

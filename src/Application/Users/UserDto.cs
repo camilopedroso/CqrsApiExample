@@ -3,8 +3,8 @@ using CqrsApiExample.Domain.UserAggregate;
 namespace CqrsApiExample.Application.Users;
 
 /// <summary>
-///     Read model returned by user commands and queries, so the domain
-///     entity never leaves the application layer.
+///     Read model devolvido pelos commands e queries de usuários, para que a entidade
+///     de domínio nunca saia da camada de aplicação.
 /// </summary>
 public sealed record UserDto(
     Guid Id,

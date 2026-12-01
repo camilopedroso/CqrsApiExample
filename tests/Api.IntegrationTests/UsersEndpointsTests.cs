@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using CqrsApiExample.Contracts.Common;
 using CqrsApiExample.Contracts.User;
+using CqrsApiExample.Domain.Common.DomainErrors;
 using CqrsApiExample.Domain.UserAggregate;
 using CqrsApiExample.Infrastructure.Persistence;
 using FluentAssertions;
@@ -114,7 +115,7 @@ public abstract class UsersEndpointsContract(ApiFactory factory)
         // Sent by the outbox in the background, shortly after the response.
         await Eventually.AssertAsync(() =>
             _factory.Emails.Sent.Should().ContainSingle(sent => sent.To == email)
-                    .Which.Subject.Should().Be("Welcome!"));
+                    .Which.Subject.Should().Be("Boas-vindas!"));
     }
 
     [Fact]
@@ -187,8 +188,8 @@ public abstract class UsersEndpointsContract(ApiFactory factory)
         var problem = await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest,
                                                           "User.InvalidName", "User.InvalidEmail");
         var errors = problem.GetProperty("errors");
-        errors.GetProperty("Name")[0].GetString().Should().Be("'Name' must not be empty.");
-        errors.GetProperty("Email")[0].GetString().Should().Be("'Email' is not a valid email address.");
+        errors.GetProperty("Name")[0].GetString().Should().Be(Errors.Users.InvalidName.Description);
+        errors.GetProperty("Email")[0].GetString().Should().Be(Errors.Users.InvalidEmail.Description);
     }
 
     [Theory]

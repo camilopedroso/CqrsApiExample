@@ -5,58 +5,65 @@ using FluentValidation;
 namespace CqrsApiExample.Application.Users.Commands.CreateUser;
 
 /// <summary>
-///     Checks the input before it reaches the domain. Every rule reuses the
-///     code of the matching domain error, so a failure has the same identity
-///     whichever layer catches it.
+///     Checa a entrada antes que ela chegue ao domínio. Toda regra reutiliza o
+///     código e a mensagem do erro de domínio correspondente, então uma falha tem a mesma
+///     identidade e o mesmo texto seja qual for a camada que a pegou.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Found by assembly scanning (<c>AddValidatorsFromAssembly</c>) and run by
-///         <c>ValidationDecorator</c> before <see cref="CreateUserCommandHandler" />. When a rule fails
-///         the handler is not called, and the client gets a 400 ValidationProblemDetails whose
-///         <c>errors</c> are grouped by field (<c>Name</c>, <c>Surname</c>, <c>Email</c>) and whose
-///         <c>errorCodes</c> hold the codes set below.
+///         Encontrado por varredura do assembly (<c>AddValidatorsFromAssembly</c>) e executado pelo
+///         <c>ValidationDecorator</c> antes do <see cref="CreateUserCommandHandler" />. Quando uma regra falha,
+///         o handler não é chamado, e o cliente recebe um 400 ValidationProblemDetails cujos
+///         <c>errors</c> são agrupados por campo (<c>Name</c>, <c>Surname</c>, <c>Email</c>) e cujos
+///         <c>errorCodes</c> trazem os códigos definidos abaixo.
 ///     </para>
 ///     <para>
-///         Validation happens twice on purpose: this class checks the input format, and
-///         <c>User.Create</c> protects the domain invariants. The limits come from the entity's
-///         constants (<c>User.NameMaxLength</c>...), the same ones the EF mapping uses for the column
-///         sizes. Two checks live only here: the email format, and the length of the raw value
-///         (<c>User.Create</c> measures it after trimming).
+///         A validação acontece duas vezes de propósito: esta classe checa o formato da entrada, e
+///         <c>User.Create</c> protege as invariantes do domínio. Os limites vêm das constantes da entidade
+///         (<c>User.NameMaxLength</c>...), as mesmas que o mapeamento do EF usa para o tamanho das
+///         colunas. Duas checagens existem só aqui: o formato do email e o tamanho do valor cru
+///         (<c>User.Create</c> mede depois de tirar os espaços das pontas).
 ///     </para>
 ///     <para>
-///         Every rule must call <c>WithErrorCode</c>, or FluentValidation's default codes
-///         (<c>NotEmptyValidator</c>...) would reach the client. The messages are FluentValidation's
-///         own, fixed to English in <c>AddApplication</c>.
+///         Toda regra precisa chamar <c>WithErrorCode</c> e <c>WithMessage</c>; senão os códigos padrão
+///         do FluentValidation (<c>NotEmptyValidator</c>...) chegariam ao cliente, e a mensagem padrão
+///         seria diferente da que o domínio devolve para o mesmo código.
 ///     </para>
 /// </remarks>
 public sealed class CreateUserCommandValidator : AbstractValidator<CreateUserCommand>
 {
     public CreateUserCommandValidator()
     {
-        // One error per field: stop at the first rule that fails. Without it an empty email
-        // would also fail EmailAddress, and the field would carry two errors.
+        // Um erro por campo: para na primeira regra que falhar. Sem isso, um email vazio
+        // também falharia em EmailAddress, e o campo teria dois erros.
         RuleLevelCascadeMode = CascadeMode.Stop;
 
-        // NotEmpty also rejects whitespace-only strings, like User.Create does.
+        // NotEmpty também recusa strings só com espaços, como User.Create faz.
         RuleFor(x => x.Name)
             .NotEmpty().WithErrorCode(Errors.Users.InvalidName.Code)
-            .MaximumLength(User.NameMaxLength).WithErrorCode(Errors.Users.InvalidName.Code);
+            .WithMessage(Errors.Users.InvalidName.Description)
+            .MaximumLength(User.NameMaxLength).WithErrorCode(Errors.Users.InvalidName.Code)
+            .WithMessage(Errors.Users.InvalidName.Description);
 
         RuleFor(x => x.Surname)
             .NotEmpty().WithErrorCode(Errors.Users.InvalidSurname.Code)
-            .MaximumLength(User.SurnameMaxLength).WithErrorCode(Errors.Users.InvalidSurname.Code);
+            .WithMessage(Errors.Users.InvalidSurname.Description)
+            .MaximumLength(User.SurnameMaxLength).WithErrorCode(Errors.Users.InvalidSurname.Code)
+            .WithMessage(Errors.Users.InvalidSurname.Description);
 
-        // Rules run in order, so the cheap checks come first. EmailAddress is a loose check
-        // (one '@' with text on both sides); only sending an email proves the address exists.
+        // As regras rodam em ordem, então as checagens baratas vêm primeiro. EmailAddress é uma checagem
+        // frouxa (um '@' com texto dos dois lados); só enviar um email prova que o endereço existe.
         RuleFor(x => x.Email)
             .NotEmpty().WithErrorCode(Errors.Users.InvalidEmail.Code)
+            .WithMessage(Errors.Users.InvalidEmail.Description)
             .MaximumLength(User.EmailMaxLength).WithErrorCode(Errors.Users.InvalidEmail.Code)
-            .EmailAddress().WithErrorCode(Errors.Users.InvalidEmail.Code);
+            .WithMessage(Errors.Users.InvalidEmail.Description)
+            .EmailAddress().WithErrorCode(Errors.Users.InvalidEmail.Code)
+            .WithMessage(Errors.Users.InvalidEmail.Description);
 
-        // Length only, as current guidance (NIST SP 800-63B) recommends: no forced mix of
-        // character classes. The maximum keeps huge inputs away from the slow hasher.
-        // The message is the domain error's, so it states both limits at once.
+        // Só o tamanho, como a orientação atual (NIST SP 800-63B) recomenda: nenhuma mistura forçada de
+        // tipos de caractere. O máximo mantém entradas enormes longe do hasher, que é lento.
+        // A mensagem do erro de domínio informa os dois limites de uma vez.
         RuleFor(x => x.Password)
             .NotEmpty().WithErrorCode(Errors.Users.InvalidPassword.Code)
             .WithMessage(Errors.Users.InvalidPassword.Description)

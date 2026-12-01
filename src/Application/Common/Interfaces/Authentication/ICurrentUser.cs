@@ -1,30 +1,30 @@
 namespace CqrsApiExample.Application.Common.Interfaces.Authentication;
 
-/// <summary>Who is making the current request, as far as the Application needs to know.</summary>
+/// <summary>Quem está fazendo o request atual, no que a Application precisa saber.</summary>
 /// <remarks>
 ///     <para>
-///         The API implements it from the validated access token (<c>HttpContextCurrentUser</c>), so
-///         handlers and decorators never touch <c>HttpContext</c> or claims. Outside a request (the
-///         outbox background service, a test) there is no user: <see cref="IsAuthenticated"/> is
-///         <see langword="false"/> and <see cref="Id"/> is <see langword="null"/>.
+///         A API a implementa a partir do access token validado (<c>HttpContextCurrentUser</c>), então
+///         handlers e decorators nunca mexem em <c>HttpContext</c> nem em claims. Fora de um request (o
+///         background service do outbox, um teste) não há usuário: <see cref="IsAuthenticated"/> é
+///         <see langword="false"/> e <see cref="Id"/> é <see langword="null"/>.
 ///     </para>
 ///     <para>
-///         Used by <c>AuthorizationDecorator</c> to apply the rules each request declares
+///         Usada pelo <c>AuthorizationDecorator</c> para aplicar as regras que cada request declara
 ///         (<c>IAdminOnlyRequest</c>, <c>IOwnerOrAdminRequest</c>).
 ///     </para>
 /// </remarks>
 public interface ICurrentUser
 {
-    /// <summary>Whether the request carries a valid access token.</summary>
+    /// <summary>Se o request traz um access token válido.</summary>
     bool IsAuthenticated { get; }
 
-    /// <summary>The user's id (the token's <c>sub</c> claim), or <see langword="null"/> when anonymous.</summary>
+    /// <summary>O id do usuário (a claim <c>sub</c> do token), ou <see langword="null"/> quando anônimo.</summary>
     Guid? Id { get; }
 
-    /// <summary>Whether the token carries <paramref name="role"/> in its <c>role</c> claim.</summary>
+    /// <summary>Se o token traz <paramref name="role"/> na sua claim <c>role</c>.</summary>
     /// <param name="role">
-    ///     A role name, as <c>UserRole.ToString()</c> gives it. A name, not the enum, so the API can
-    ///     implement this without depending on the domain's user aggregate (an architecture rule).
+    ///     O nome de um papel, como <c>UserRole.ToString()</c> o devolve. Um nome, não o enum, para que a API possa
+    ///     implementar isto sem depender do agregado de usuário do domínio (uma regra de arquitetura).
     /// </param>
     bool IsInRole(string role);
 }

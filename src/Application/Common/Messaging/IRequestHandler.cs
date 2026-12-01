@@ -1,32 +1,32 @@
 namespace CqrsApiExample.Application.Common.Messaging;
 
 /// <summary>
-///     Handles one request type. Callers depend on this interface directly; the
-///     instance they get is wrapped in the decorators registered in
-///     <c>AddApplication</c> (logging, authorization, then validation).
+///     Trata um tipo de request. Quem chama depende diretamente desta interface; a
+///     instância que recebe vem envolvida nos decorators registrados em
+///     <c>AddApplication</c> (logging, autorização e depois validação).
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The project's own replacement for MediatR (an architecture test forbids bringing it back).
-///         There is no mediator: a controller receives the handler it needs as an action parameter,
-///         so every dependency is explicit and "go to implementation" works.
+///         O substituto do próprio projeto para o MediatR (um teste de arquitetura proíbe trazê-lo de volta).
+///         Não há mediator: um controller recebe o handler de que precisa como parâmetro da action,
+///         então toda dependência é explícita e o "go to implementation" funciona.
 ///     </para>
 ///     <para>
-///         The decorators implement this same interface, which is what lets them wrap a handler
-///         without the caller noticing. Handlers are found by assembly scanning: adding a class
-///         that implements this interface is enough, nothing is registered by hand.
+///         Os decorators implementam esta mesma interface, e é isso que permite que envolvam um handler
+///         sem que quem chama perceba. Os handlers são encontrados por varredura do assembly: basta criar
+///         uma classe que implemente esta interface, nada é registrado à mão.
 ///     </para>
 ///     <para>
-///         A handler returns expected failures (validation, not found, conflict) as errors in the
-///         result, and lets unexpected exceptions propagate to the global exception handler.
+///         Um handler devolve as falhas esperadas (validação, não encontrado, conflito) como erros no
+///         resultado, e deixa as exceções inesperadas subirem até o handler global de exceções.
 ///     </para>
 /// </remarks>
-/// <typeparam name="TRequest">The command or query handled.</typeparam>
-/// <typeparam name="TResult">The request's result type, taken from <see cref="IRequest{TResult}" />.</typeparam>
+/// <typeparam name="TRequest">O command ou a query tratada.</typeparam>
+/// <typeparam name="TResult">O tipo de resultado do request, vindo de <see cref="IRequest{TResult}" />.</typeparam>
 public interface IRequestHandler<in TRequest, TResult> where TRequest : IRequest<TResult>
 {
-    /// <summary>Runs the use case.</summary>
-    /// <param name="request">The input. By the time it reaches the real handler, its validator (if it has one) has passed.</param>
-    /// <param name="cancellationToken">The request's token, passed down to the database calls.</param>
+    /// <summary>Executa o caso de uso.</summary>
+    /// <param name="request">A entrada. Quando chega ao handler de verdade, o seu validator (se houver) já passou.</param>
+    /// <param name="cancellationToken">O token do request, repassado às chamadas ao banco.</param>
     Task<TResult> Handle(TRequest request, CancellationToken cancellationToken);
 }

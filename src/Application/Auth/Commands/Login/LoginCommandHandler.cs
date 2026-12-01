@@ -8,19 +8,19 @@ using CqrsApiExample.Domain.UserAggregate;
 namespace CqrsApiExample.Application.Auth.Commands.Login;
 
 /// <summary>
-///     Verifies the password and issues an access token, or answers
-///     <c>Auth.InvalidCredentials</c> without saying what was wrong.
+///     Confere a senha e emite um access token, ou responde
+///     <c>Auth.InvalidCredentials</c> sem dizer o que estava errado.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         An unknown email and a wrong password get the same error and take about the same time:
-///         the hasher does the full verification even when there is no stored hash. Otherwise the
-///         response (or how long it takes) would tell anyone which emails have an account.
+///         Um email desconhecido e uma senha errada recebem o mesmo erro e levam mais ou menos o mesmo tempo:
+///         o hasher faz a verificação completa mesmo quando não há hash gravado. Senão, a
+///         resposta (ou o tempo que ela leva) contaria a qualquer um quais emails têm conta.
 ///     </para>
 ///     <para>
-///         Callers get it wrapped in <c>LoggingDecorator</c> → <c>AuthorizationDecorator</c> → <c>ValidationDecorator</c>, so the
-///         failed attempts are logged as <c>LoginCommand failed ... with Auth.InvalidCredentials</c>,
-///         without the email or the password.
+///         Quem chama o recebe envolvido em <c>LoggingDecorator</c> → <c>AuthorizationDecorator</c> → <c>ValidationDecorator</c>, então as
+///         tentativas que falham são logadas como <c>LoginCommand falhou ... com Auth.InvalidCredentials</c>,
+///         sem o email nem a senha.
 ///     </para>
 /// </remarks>
 public sealed class LoginCommandHandler(
@@ -30,12 +30,12 @@ public sealed class LoginCommandHandler(
 {
     public async Task<Result<AccessTokenDto>> Handle(LoginCommand request, CancellationToken cancellationToken)
     {
-        // Stored emails are trimmed and lowercase (User.Create), so the lookup uses the same form.
+        // Os emails gravados estão sem espaços nas pontas e em minúsculas (User.Create), então a busca usa a mesma forma.
         string email = User.NormalizeEmail(request.Email);
 
         UserCredentialsDto? credentials = await userQueries.GetCredentialsByEmailAsync(email, cancellationToken);
 
-        // null when the email is unknown: Verify still does the expensive work, then returns false.
+        // null quando o email é desconhecido: o Verify ainda faz o trabalho caro e depois devolve false.
         string? passwordHash = credentials?.PasswordHash;
         bool passwordMatches = passwordHasher.Verify(request.Password, passwordHash);
 

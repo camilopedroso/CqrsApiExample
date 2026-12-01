@@ -10,49 +10,52 @@ using Implementation = (System.Type Interface, System.Type Type);
 namespace CqrsApiExample.Application;
 
 /// <summary>
-///     Registers the Application layer: request handlers (wrapped in the decorators),
-///     validators and domain event handlers. Everything is found by assembly scanning,
-///     so adding a class is enough; nothing is registered by hand.
+///     Registra a camada Application: os request handlers (envolvidos nos decorators),
+///     os validators e os handlers de eventos de domínio. Tudo é encontrado por varredura
+///     do assembly, então basta criar a classe; nada é registrado à mão.
 /// </summary>
 /// <remarks>
-///     Called from <c>Program.cs</c> as part of
+///     Chamado pelo <c>Program.cs</c> como parte de
 ///     <c>AddPresentation().AddApplication().AddInfrastructure().AddPersistence(config)</c>.
-///     There is no mediator library: this class is what connects a controller asking for
-///     <c>IRequestHandler&lt;TRequest, TResult&gt;</c> to the handler that implements it.
+///     Não há biblioteca de mediator: é esta classe que liga um controller que pede um
+///     <c>IRequestHandler&lt;TRequest, TResult&gt;</c> ao handler que o implementa.
 /// </remarks>
 public static class DependencyInjection
 {
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
-        // Every scan below looks only at this assembly (CqrsApiExample.Application).
+        // Todas as varreduras abaixo olham só para este assembly (CqrsApiExample.Application).
         Assembly assembly = typeof(DependencyInjection).Assembly;
 
         AddRequestHandlers(services, assembly);
 
-        // Every IValidator<T> in the assembly; ValidationDecorator picks the one for its request, if any.
+        // Todo IValidator<T> do assembly; o ValidationDecorator escolhe o do seu request, se houver.
         services.AddValidatorsFromAssembly(assembly);
 
-        // Used by the outbox (Infrastructure) to run the handlers of each stored event.
+        // Usado pelo outbox (Infrastructure) para rodar os handlers de cada evento gravado.
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         AddDomainEventHandlers(services, assembly);
 
-        // Validation messages must not depend on the culture of the machine running the API.
-        CultureInfo english = CultureInfo.GetCultureInfo("en");
-        ValidatorOptions.Global.LanguageManager.Culture = english;
+        // As mensagens de validação não podem depender da cultura da máquina que roda a API.
+        // Toda regra define a própria mensagem (WithMessage); esta cultura só vale para uma regra
+        // que esqueça de defini-la, e garante que até essa responda em português.
+        CultureInfo portuguese = CultureInfo.GetCultureInfo("pt-BR");
+        ValidatorOptions.Global.LanguageManager.Culture = portuguese;
 
         return services;
     }
 
     /// <summary>
-    ///     Registers every <see cref="IRequestHandler{TRequest,TResult}"/> wrapped in the decorators,
-    ///     outermost first: logging → authorization → validation → handler. The closed decorator types are built here,
-    ///     so a handler that breaks their constraints fails at startup, not on its first request.
+    ///     Registra todo <see cref="IRequestHandler{TRequest,TResult}"/> envolvido nos decorators,
+    ///     do mais externo para o mais interno: logging → autorização → validação → handler. Os tipos
+    ///     fechados dos decorators são montados aqui, então um handler que viole as restrições deles
+    ///     falha na inicialização, e não no primeiro request.
     /// </summary>
     private static void AddRequestHandlers(IServiceCollection services, Assembly assembly)
     {
-        // Innermost first: each decorator wraps the previous one, so the last in the list
-        // (LoggingDecorator) is the outermost, the one the controller actually receives.
-        // To add a cross-cutting concern, write another decorator and add it here.
+        // Do mais interno para o mais externo: cada decorator envolve o anterior, então o último
+        // da lista (LoggingDecorator) é o mais externo, o que o controller de fato recebe.
+        // Para adicionar uma preocupação transversal, escreva outro decorator e acrescente-o aqui.
         Type[] decoratorsInnermostFirst =
         [
             typeof(ValidationDecorator<,>),
@@ -62,37 +65,37 @@ public static class DependencyInjection
 
         Type openHandlerInterface = typeof(IRequestHandler<,>);
 
-        // For example (IRequestHandler<CreateUserCommand, Result<UserDto>>, CreateUserCommandHandler).
+        // Por exemplo (IRequestHandler<CreateUserCommand, Result<UserDto>>, CreateUserCommandHandler).
         List<Implementation> handlers = FindImplementations(assembly, openHandlerInterface);
 
         foreach (var (handlerInterface, handlerType) in handlers)
         {
-            // [TRequest, TResult], e.g. [CreateUserCommand, Result<UserDto>].
+            // [TRequest, TResult], por exemplo [CreateUserCommand, Result<UserDto>].
             Type[] typeArguments = handlerInterface.GetGenericArguments();
 
-            // Closes the open generics: ValidationDecorator<CreateUserCommand, Result<UserDto>>, ...
-            // MakeGenericType checks the decorators' constraints (TResult must implement IFailureResult,
-            // which in practice means Result<T>), and runs now, at startup, so a handler that breaks
-            // them stops the app from starting.
+            // Fecha os genéricos abertos: ValidationDecorator<CreateUserCommand, Result<UserDto>>, ...
+            // O MakeGenericType checa as restrições dos decorators (TResult precisa implementar
+            // IFailureResult, o que na prática significa Result<T>) e roda agora, na inicialização,
+            // então um handler que as viole impede a aplicação de subir.
             Type[] decoratorTypes = [.. decoratorsInnermostFirst.Select(decorator => decorator.MakeGenericType(typeArguments))];
 
-            // The concrete handler is registered under its own type, so the factory below can
-            // resolve it with its dependencies (repositories, unit of work...).
+            // O handler concreto é registrado pelo próprio tipo, para que a factory abaixo consiga
+            // resolvê-lo com as suas dependências (repositórios, unit of work...).
             services.AddScoped(handlerType);
 
-            // The interface is registered with a factory that builds the chain once per scope (request).
-            // Whoever asks for IRequestHandler<TRequest, TResult> gets the outermost decorator.
+            // A interface é registrada com uma factory que monta a cadeia uma vez por escopo (request).
+            // Quem pede IRequestHandler<TRequest, TResult> recebe o decorator mais externo.
             services.AddScoped(handlerInterface, BuildDecoratedHandler);
 
-            // Returns LoggingDecorator → AuthorizationDecorator → ValidationDecorator → the handler.
+            // Devolve LoggingDecorator → AuthorizationDecorator → ValidationDecorator → o handler.
             object BuildDecoratedHandler(IServiceProvider serviceProvider)
             {
                 object handler = serviceProvider.GetRequiredService(handlerType);
 
                 foreach (Type decoratorType in decoratorTypes)
                 {
-                    // Creates the decorator passing the current handler as its inner handler; the
-                    // other constructor parameters (ILogger, ICurrentUser, IValidator...) come from the container.
+                    // Cria o decorator passando o handler atual como o seu handler interno; os
+                    // outros parâmetros do construtor (ILogger, ICurrentUser, IValidator...) vêm do container.
                     object decorator = ActivatorUtilities.CreateInstance(serviceProvider, decoratorType, handler);
                     handler = decorator;
                 }
@@ -103,15 +106,15 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    ///     Registers every <see cref="IDomainEventHandler{TEvent}"/>. One event can have several
-    ///     handlers: the dispatcher resolves all of them with <c>GetServices</c>. They are not
-    ///     decorated; the outbox records, retries and logs each one.
+    ///     Registra todo <see cref="IDomainEventHandler{TEvent}"/>. Um evento pode ter vários
+    ///     handlers: o dispatcher resolve todos com <c>GetServices</c>. Eles não são
+    ///     decorados; o outbox registra, repete e loga cada um.
     /// </summary>
     private static void AddDomainEventHandlers(IServiceCollection services, Assembly assembly)
     {
         Type openEventHandlerInterface = typeof(IDomainEventHandler<>);
 
-        // For example (IDomainEventHandler<UserCreatedDomainEvent>, SendWelcomeEmailWhenUserCreated).
+        // Por exemplo (IDomainEventHandler<UserCreatedDomainEvent>, SendWelcomeEmailWhenUserCreated).
         List<Implementation> eventHandlers = FindImplementations(assembly, openEventHandlerInterface);
 
         foreach (var (handlerInterface, handlerType) in eventHandlers)
@@ -121,29 +124,29 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    ///     Concrete classes closing <paramref name="openGenericInterface"/>, as (interface, class) pairs.
-    ///     Decorators are open generics, so they are skipped.
+    ///     As classes concretas que fecham <paramref name="openGenericInterface"/>, como pares (interface, classe).
+    ///     Os decorators são genéricos abertos, então ficam de fora.
     /// </summary>
     /// <remarks>
-    ///     A class implementing the interface more than once (for two requests, say) yields one
-    ///     pair per closed interface.
+    ///     Uma classe que implemente a interface mais de uma vez (para dois requests, digamos) gera
+    ///     um par por interface fechada.
     /// </remarks>
     private static List<Implementation> FindImplementations(Assembly assembly, Type openGenericInterface)
     {
         Type[] types = assembly.GetTypes();
 
-        // Lists, not lazy queries, so each step can be inspected in the debugger.
+        // Listas, não queries lazy, para que cada etapa possa ser inspecionada no debugger.
         List<Type> concreteClasses = [.. types.Where(IsConcreteClass)];
 
         List<Implementation> implementations = [.. concreteClasses.SelectMany(ImplementationsOf)];
 
         return implementations;
 
-        // Not an interface, abstract class or open generic (such as the decorators).
+        // Não é interface, classe abstrata nem genérico aberto (como os decorators).
         static bool IsConcreteClass(Type type) =>
             type is { IsClass: true, IsAbstract: false, IsGenericTypeDefinition: false };
 
-        // IRequestHandler<CreateUserCommand, Result<UserDto>> closes IRequestHandler<,>.
+        // IRequestHandler<CreateUserCommand, Result<UserDto>> fecha IRequestHandler<,>.
         bool ClosesOpenGenericInterface(Type @interface) =>
             @interface.IsGenericType && @interface.GetGenericTypeDefinition() == openGenericInterface;
 

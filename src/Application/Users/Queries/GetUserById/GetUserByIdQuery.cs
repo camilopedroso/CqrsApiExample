@@ -4,29 +4,29 @@ using CqrsApiExample.Domain.Common.Results;
 
 namespace CqrsApiExample.Application.Users.Queries.GetUserById;
 
-/// <summary>Finds one user by id.</summary>
+/// <summary>Busca um usuário pelo id.</summary>
 /// <remarks>
 ///     <para>
-///         <c>UsersController</c> builds it for <c>GET /api/users/{id}</c>. The route constraint
-///         <c>{id:guid}</c> already rejects anything that isn't a GUID (404 <c>Request.NotFound</c>,
-///         from routing), so the only invalid value left is <see cref="Guid.Empty" />, which
-///         <see cref="GetUserByIdQueryValidator" /> answers with 400 <c>User.InvalidId</c>.
+///         O <c>UsersController</c> a monta para <c>GET /api/users/{id}</c>. A restrição de rota
+///         <c>{id:guid}</c> já recusa tudo o que não é GUID (404 <c>Request.NotFound</c>,
+///         vindo do roteamento), então o único valor inválido que sobra é <see cref="Guid.Empty" />, que o
+///         <see cref="GetUserByIdQueryValidator" /> responde com 400 <c>User.InvalidId</c>.
 ///     </para>
 ///     <para>
-///         A query, so it lives in <c>.Queries.</c> and its handler reads through
-///         <c>IUserQueries</c> only. An id that doesn't exist is an expected failure, returned as
-///         <c>User.NotFound</c> (404), not an exception.
+///         Uma query, por isso fica em <c>.Queries.</c> e o seu handler lê só pelo
+///         <c>IUserQueries</c>. Um id que não existe é uma falha esperada, devolvida como
+///         <c>User.NotFound</c> (404), não uma exceção.
 ///     </para>
 ///     <para>
-///         A user may read only itself; an administrator may read anyone
-///         (<see cref="IOwnerOrAdminRequest" />). Anyone else gets <c>Auth.Forbidden</c> (403), even for
-///         an id that doesn't exist, so the answer never confirms which ids exist. Authorization runs before
-///         validation, so only an administrator gets the 400 for <see cref="Guid.Empty" />.
+///         Um usuário só pode ler a si mesmo; um administrador pode ler qualquer um
+///         (<see cref="IOwnerOrAdminRequest" />). Qualquer outro recebe <c>Auth.Forbidden</c> (403), mesmo para
+///         um id que não existe, então a resposta nunca confirma quais ids existem. A autorização roda antes
+///         da validação, então só um administrador recebe o 400 para <see cref="Guid.Empty" />.
 ///     </para>
 /// </remarks>
-/// <param name="Id">The user's id.</param>
+/// <param name="Id">O id do usuário.</param>
 public sealed record GetUserByIdQuery(Guid Id) : IQuery<Result<UserDto>>, IOwnerOrAdminRequest
 {
-    // The user being read is the one the rule protects.
+    // O usuário que está sendo lido é aquele que a regra protege.
     public Guid OwnerId => Id;
 }

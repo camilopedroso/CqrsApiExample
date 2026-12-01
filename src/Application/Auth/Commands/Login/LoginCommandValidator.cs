@@ -5,13 +5,13 @@ using FluentValidation;
 namespace CqrsApiExample.Application.Auth.Commands.Login;
 
 /// <summary>
-///     Checks that the email and password are present and not absurdly long. It doesn't
-///     check the email format or the password rules: a login only has to match what was
-///     registered, and saying more would help someone guessing accounts.
+///     Checa que o email e a senha estão presentes e não são absurdamente longos. Não
+///     checa o formato do email nem as regras de senha: um login só precisa bater com o que foi
+///     cadastrado, e dizer mais ajudaria quem tenta adivinhar contas.
 /// </summary>
 /// <remarks>
-///     The maximum lengths are the registration limits. The one on the password also keeps
-///     megabyte-long strings away from the (deliberately slow) password hasher.
+///     Os tamanhos máximos são os limites do cadastro. O da senha também mantém
+///     strings de megabytes longe do hasher de senhas (lento de propósito).
 /// </remarks>
 public sealed class LoginCommandValidator : AbstractValidator<LoginCommand>
 {
@@ -21,10 +21,14 @@ public sealed class LoginCommandValidator : AbstractValidator<LoginCommand>
 
         RuleFor(x => x.Email)
             .NotEmpty().WithErrorCode(Errors.Auth.InvalidEmail.Code)
-            .MaximumLength(User.EmailMaxLength).WithErrorCode(Errors.Auth.InvalidEmail.Code);
+            .WithMessage(Errors.Auth.InvalidEmail.Description)
+            .MaximumLength(User.EmailMaxLength).WithErrorCode(Errors.Auth.InvalidEmail.Code)
+            .WithMessage(Errors.Auth.InvalidEmail.Description);
 
         RuleFor(x => x.Password)
             .NotEmpty().WithErrorCode(Errors.Auth.InvalidPassword.Code)
-            .MaximumLength(User.PasswordMaxLength).WithErrorCode(Errors.Auth.InvalidPassword.Code);
+            .WithMessage(Errors.Auth.InvalidPassword.Description)
+            .MaximumLength(User.PasswordMaxLength).WithErrorCode(Errors.Auth.InvalidPassword.Code)
+            .WithMessage(Errors.Auth.InvalidPassword.Description);
     }
 }

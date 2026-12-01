@@ -9,25 +9,25 @@ using CqrsApiExample.Domain.UserAggregate;
 namespace CqrsApiExample.Application.Users.Commands.CreateUser;
 
 /// <summary>
-///     Creates a user and stores it, together with its <c>UserCreatedDomainEvent</c>,
-///     in one transaction.
+///     Cria um usuário e o grava, junto com o seu <c>UserCreatedDomainEvent</c>,
+///     numa única transação.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Callers never get this class directly: they receive it wrapped in
-///         <c>LoggingDecorator</c> → <c>AuthorizationDecorator</c> → <c>ValidationDecorator</c>, so by the time
-///         <see cref="Handle"/> runs, <c>CreateUserCommandValidator</c> has already checked
-///         the input format. Expected failures (invalid data, duplicate email) are returned
-///         as errors; any other exception propagates to the API's global exception handler.
+///         Quem chama nunca recebe esta classe diretamente: ela vem envolvida em
+///         <c>LoggingDecorator</c> → <c>AuthorizationDecorator</c> → <c>ValidationDecorator</c>, então quando
+///         <see cref="Handle"/> roda, o <c>CreateUserCommandValidator</c> já checou o formato da
+///         entrada. Falhas esperadas (dados inválidos, email duplicado) são devolvidas como
+///         erros; qualquer outra exceção sobe até o handler global de exceções da API.
 ///     </para>
 ///     <para>
-///         A command handler: it writes through <see cref="IUserRepository" /> and commits with
-///         <see cref="IUnitOfWork" />, both scoped to the request. Neither knows whether EF Core or
-///         ADO.NET is behind it (<c>Persistence:Provider</c>).
+///         Um command handler: grava pelo <see cref="IUserRepository" /> e faz o commit com a
+///         <see cref="IUnitOfWork" />, ambos com escopo do request. Nenhum dos dois sabe se há EF Core
+///         ou ADO.NET por trás (<c>Persistence:Provider</c>).
 ///     </para>
 ///     <para>
-///         The controller turns the result into HTTP: a <see cref="UserDto" /> becomes 201 Created,
-///         <c>User.Invalid*</c> errors 400 and <c>User.DuplicateEmail</c> 409.
+///         O controller converte o resultado em HTTP: um <see cref="UserDto" /> vira 201 Created,
+///         os erros <c>User.Invalid*</c> viram 400 e <c>User.DuplicateEmail</c> vira 409.
 ///     </para>
 /// </remarks>
 public sealed class CreateUserCommandHandler(
@@ -39,55 +39,55 @@ public sealed class CreateUserCommandHandler(
         CreateUserCommand request,
         CancellationToken cancellationToken)
     {
-        // The validator already checked the password rules. Only the hash goes any further:
-        // the domain, the database and the logs never see the password itself.
+        // O validator já checou as regras de senha. Daqui em diante só segue o hash:
+        // o domínio, o banco e os logs nunca veem a senha em si.
         string passwordHash = passwordHasher.Hash(request.Password);
 
-        // The factory enforces the domain invariants (they repeat the validator's checks,
-        // with the same error codes) and raises UserCreatedDomainEvent inside the aggregate.
+        // A factory garante as invariantes do domínio (elas repetem as checagens do validator,
+        // com os mesmos códigos de erro) e levanta UserCreatedDomainEvent dentro do agregado.
         Result<User> userResult = User.Create(request.Name, request.Surname, request.Email, passwordHash);
 
         if (userResult.IsError)
         {
-            // Passes the domain errors on unchanged. Explicit because Errors is an
-            // IReadOnlyList<Error>, and Result<T> only converts implicitly from Error,
-            // List<Error> and the value.
+            // Repassa os erros do domínio sem mudança. Explícito porque Errors é um
+            // IReadOnlyList<Error>, e Result<T> só converte implicitamente de Error,
+            // de List<Error> e do valor.
             return Result<UserDto>.Failure(userResult.Errors);
         }
 
-        // Safe: the result was checked above (Value throws on a failed result).
+        // Seguro: o resultado foi checado acima (Value lança exceção num resultado de falha).
         User user = userResult.Value;
 
-        // Fast path for the common case; the unique index covers concurrent requests.
+        // Caminho rápido para o caso comum; o índice único cobre requests concorrentes.
         bool emailAlreadyUsed = await userRepository.ExistsByEmailAsync(user.Email, cancellationToken);
 
         if (emailAlreadyUsed)
         {
-            // An Error converts implicitly to a failed Result<UserDto>.
+            // Um Error converte implicitamente num Result<UserDto> de falha.
             return Errors.Users.DuplicateEmail;
         }
 
-        // Only tracks the user: repositories never save. The commit below is explicit.
+        // Só rastreia o usuário: repositórios nunca salvam. O commit abaixo é explícito.
         userRepository.Add(user);
 
         try
         {
-            // Also writes UserCreatedDomainEvent (raised by User.Create) to the outbox, in the same
-            // transaction as the user. Nothing is published here: the outbox background service
-            // delivers the event to its handlers later, so the response doesn't wait for them.
+            // Também grava o UserCreatedDomainEvent (levantado por User.Create) no outbox, na mesma
+            // transação do usuário. Nada é publicado aqui: o background service do outbox entrega
+            // o evento aos seus handlers depois, então a resposta não espera por eles.
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }
         catch (UniqueConstraintViolationException)
         {
-            // Another request saved the same email between the check above and this commit.
-            // The transaction was rolled back, so the outbox message was not stored either.
-            // The email index is the only unique one on Users; a new unique column would need
-            // to tell the violations apart here.
+            // Outro request gravou o mesmo email entre a checagem acima e este commit.
+            // A transação sofreu rollback, então a mensagem do outbox também não foi gravada.
+            // O índice do email é o único índice único de Users; uma nova coluna única precisaria
+            // distinguir as violações aqui.
             return Errors.Users.DuplicateEmail;
         }
 
-        // Commands return read models, never the domain entity. Built after the commit, so it
-        // carries what was actually stored (the trimmed name, the lowercase email).
+        // Commands devolvem read models, nunca a entidade de domínio. Montado depois do commit, para
+        // levar o que foi de fato gravado (o nome sem espaços nas pontas, o email em minúsculas).
         UserDto userDto = UserDto.From(user);
 
         return userDto;

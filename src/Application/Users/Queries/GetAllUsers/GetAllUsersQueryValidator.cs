@@ -5,8 +5,8 @@ using FluentValidation;
 namespace CqrsApiExample.Application.Users.Queries.GetAllUsers;
 
 /// <summary>
-///     Keeps paging inside its limits: page 1 or later, and at most
-///     <see cref="PagedResult{T}.MaxPageSize" /> users per page.
+///     Mantém a paginação dentro dos limites: página 1 ou maior, e no máximo
+///     <see cref="PagedResult{T}.MaxPageSize" /> usuários por página.
 /// </summary>
 public sealed class GetAllUsersQueryValidator : AbstractValidator<GetAllUsersQuery>
 {

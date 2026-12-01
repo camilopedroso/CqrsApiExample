@@ -6,27 +6,27 @@ using FluentValidation.Results;
 namespace CqrsApiExample.Application.Common.Decorators;
 
 /// <summary>
-///     Runs the request's validator, if there is one, and returns its errors
-///     as a failed result instead of calling the handler.
+///     Roda o validator do request, se houver um, e devolve os seus erros
+///     como um resultado de falha em vez de chamar o handler.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         It is the innermost decorator
+///         É o decorator mais interno
 ///         (<c>LoggingDecorator → AuthorizationDecorator → ValidationDecorator → handler</c>,
-///         built by <c>AddRequestHandlers</c>), so an invalid request never reaches the handler,
-///         the logging decorator still records it as a failure with its error codes, and only a
-///         caller allowed to make the request gets to see its validation errors.
+///         montado por <c>AddRequestHandlers</c>), então um request inválido nunca chega ao handler,
+///         o decorator de logging ainda o registra como falha com os seus códigos de erro, e só
+///         quem tem permissão para fazer o request chega a ver os seus erros de validação.
 ///     </para>
 ///     <para>
-///         Invalid input is an expected failure, so it is returned as a result, not thrown.
-///         The constraint <c>TResult : IFailureResult&lt;TResult&gt;</c> is what makes that
-///         possible in generic code: <c>TResult.Failure(errors)</c> is a static abstract member,
-///         so the decorator builds a failed <c>Result&lt;T&gt;</c> without knowing <c>T</c>
-///         (no exception, no reflection, no <c>dynamic</c>).
+///         Entrada inválida é uma falha esperada, então é devolvida como resultado, não lançada.
+///         A restrição <c>TResult : IFailureResult&lt;TResult&gt;</c> é o que torna isso
+///         possível em código genérico: <c>TResult.Failure(errors)</c> é um membro static abstract,
+///         então o decorator monta um <c>Result&lt;T&gt;</c> de falha sem conhecer <c>T</c>
+///         (sem exceção, sem reflection, sem <c>dynamic</c>).
 ///     </para>
 ///     <para>
-///         This only checks the input format. The entity factories (such as <c>User.Create</c>)
-///         still protect the domain invariants; both use the same error codes.
+///         Isto só checa o formato da entrada. As factories das entidades (como <c>User.Create</c>)
+///         continuam protegendo as invariantes do domínio; as duas usam os mesmos códigos de erro.
 ///     </para>
 /// </remarks>
 public sealed class ValidationDecorator<TRequest, TResult>(
@@ -35,20 +35,20 @@ public sealed class ValidationDecorator<TRequest, TResult>(
                                                 where TRequest : IRequest<TResult>
                                                 where TResult : IFailureResult<TResult>
 {
-    // The validator is optional: validators are found by assembly scanning, and a request
-    // without one has nothing registered. ActivatorUtilities then
-    // falls back to the default value, null, instead of failing.
+    // O validator é opcional: os validators são encontrados por varredura do assembly, e um request
+    // sem validator não tem nada registrado. O ActivatorUtilities então
+    // usa o valor default, null, em vez de falhar.
 
     public async Task<TResult> Handle(TRequest request, CancellationToken cancellationToken)
     {
-        // No validator for this request: nothing to check, go straight to the handler.
+        // Nenhum validator para este request: nada a checar, vai direto ao handler.
         if (validator is null)
         {
             return await inner.Handle(request, cancellationToken);
         }
 
-        // Runs every rule. Validators with several checks per field set
-        // RuleLevelCascadeMode = Stop, so there is at most one failure per field.
+        // Roda todas as regras. Validators com várias checagens por campo definem
+        // RuleLevelCascadeMode = Stop, então há no máximo uma falha por campo.
         ValidationResult validationResult = await validator.ValidateAsync(request, cancellationToken);
 
         if (validationResult.IsValid)
@@ -56,14 +56,14 @@ public sealed class ValidationDecorator<TRequest, TResult>(
             return await inner.Handle(request, cancellationToken);
         }
 
-        // Invalid: the handler is skipped and the failures become domain Errors.
+        // Inválido: o handler é pulado e as falhas viram Errors do domínio.
         List<Error> errors = validationResult.Errors.ConvertAll(ToError);
 
-        // Returned as a failed result; the controller turns it into a 400 ValidationProblemDetails.
+        // Devolvido como resultado de falha; o controller o transforma num 400 ValidationProblemDetails.
         return TResult.Failure(errors);
 
-        // Rules set ErrorCode with WithErrorCode (Area.Name, the same code the entity factory uses);
-        // the property name is kept separately as the field, which the 400 response groups by.
+        // As regras definem o ErrorCode com WithErrorCode (Area.Name, o mesmo código que a factory da
+        // entidade usa); o nome da propriedade fica separado, como o campo pelo qual a resposta 400 agrupa.
         static Error ToError(ValidationFailure validationFailure)
         {
             Error error = Error.Validation(

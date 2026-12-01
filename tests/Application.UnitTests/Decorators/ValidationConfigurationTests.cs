@@ -1,3 +1,4 @@
+using System.Globalization;
 using CqrsApiExample.Application.Users.Commands.CreateUser;
 using FluentAssertions;
 using FluentValidation;
@@ -9,16 +10,26 @@ public class ValidationConfigurationTests
 {
     [Fact]
     [Trait("Category", "Validator")]
-    public void AddApplication_Should_Make_Validation_Messages_English_Regardless_Of_Machine_Culture()
+    public void AddApplication_Should_Make_Default_Validation_Messages_Portuguese_Regardless_Of_Machine_Culture()
     {
-        // Arrange
+        // Arrange: a rule without WithMessage, on a thread whose culture is English
         using var provider = new ServiceCollection().AddApplication().BuildServiceProvider();
-        var validator = provider.GetRequiredService<IValidator<CreateUserCommand>>();
+        var validator = new InlineValidator<CreateUserCommand>();
+        validator.RuleFor(x => x.Name).NotEmpty();
+        var previousCulture = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 
-        // Act
-        var result = validator.Validate(new CreateUserCommand("", "Doe", "john@doe.com", "password123"));
+        try
+        {
+            // Act
+            var result = validator.Validate(new CreateUserCommand("", "Doe", "john@doe.com", "password123"));
 
-        // Assert
-        result.Errors.Should().ContainSingle().Which.ErrorMessage.Should().Be("'Name' must not be empty.");
+            // Assert
+            result.Errors.Should().ContainSingle().Which.ErrorMessage.Should().Be("'Name' deve ser informado.");
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previousCulture;
+        }
     }
 }

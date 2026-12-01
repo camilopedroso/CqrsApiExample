@@ -8,27 +8,27 @@ using CqrsApiExample.Domain.UserAggregate;
 namespace CqrsApiExample.Application.Common.Decorators;
 
 /// <summary>
-///     Applies the authorization rule a request declares (<see cref="IAdminOnlyRequest"/>,
-///     <see cref="IOwnerOrAdminRequest"/>) and returns <c>Auth.Forbidden</c> instead of calling
-///     the next handler when the current user may not make it.
+///     Aplica a regra de autorização que um request declara (<see cref="IAdminOnlyRequest"/>,
+///     <see cref="IOwnerOrAdminRequest"/>) e devolve <c>Auth.Forbidden</c> em vez de chamar
+///     o próximo handler quando o usuário atual não pode fazê-lo.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         It sits between <see cref="LoggingDecorator{TRequest, TResult}"/> and
+///         Fica entre o <see cref="LoggingDecorator{TRequest, TResult}"/> e o
 ///         <see cref="ValidationDecorator{TRequest, TResult}"/>
-///         (<c>Logging → Authorization → Validation → handler</c>): a refused request is still logged
-///         with its error code, and a caller that may not make a request learns nothing from its
-///         validation errors.
+///         (<c>Logging → Authorization → Validation → handler</c>): um request recusado ainda é logado
+///         com o seu código de erro, e quem não pode fazer um request não descobre nada pelos seus
+///         erros de validação.
 ///     </para>
 ///     <para>
-///         The HTTP layer only knows whether there is a valid token (the fallback policy). Which user
-///         may see which data is a business rule, so it lives here, next to the use cases, and holds
-///         for any caller of the handlers, not only the controllers. Requests without a marker pass
-///         straight through (registration, login).
+///         A camada HTTP só sabe se há um token válido (a fallback policy). Qual usuário
+///         pode ver quais dados é uma regra de negócio, então fica aqui, junto dos casos de uso, e vale
+///         para qualquer um que chame os handlers, não só para os controllers. Requests sem marcador passam
+///         direto (cadastro, login).
 ///     </para>
 ///     <para>
-///         Like the validation decorator, it returns a failed result through the static abstract
-///         <c>TResult.Failure</c>, never an exception.
+///         Como o decorator de validação, devolve um resultado de falha pelo static abstract
+///         <c>TResult.Failure</c>, nunca uma exceção.
 ///     </para>
 /// </remarks>
 public sealed class AuthorizationDecorator<TRequest, TResult>(
@@ -51,7 +51,7 @@ public sealed class AuthorizationDecorator<TRequest, TResult>(
         return await inner.Handle(request, cancellationToken);
     }
 
-    /// <summary>The reason the request is refused, or <see langword="null"/> when it may go on.</summary>
+    /// <summary>O motivo pelo qual o request é recusado, ou <see langword="null"/> quando ele pode seguir.</summary>
     private Error? Authorize(TRequest request)
     {
         bool hasRule = request is IAdminOnlyRequest or IOwnerOrAdminRequest;
@@ -66,7 +66,7 @@ public sealed class AuthorizationDecorator<TRequest, TResult>(
             return Errors.Auth.NotAuthenticated;
         }
 
-        // An administrator passes every rule there is today.
+        // Um administrador passa por todas as regras que existem hoje.
         string adminRole = UserRole.Admin.ToString();
 
         if (currentUser.IsInRole(adminRole))

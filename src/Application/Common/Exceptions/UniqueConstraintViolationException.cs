@@ -1,9 +1,9 @@
 namespace CqrsApiExample.Application.Common.Exceptions;
 
 /// <summary>
-///     Thrown by the persistence layer when saving would violate a unique
-///     constraint. It lets the application react to it without depending on
-///     a specific database provider.
+///     Lançada pela camada de persistência quando salvar violaria uma restrição
+///     de unicidade. Permite que a aplicação reaja a isso sem depender de
+///     um provider de banco específico.
 /// </summary>
 public sealed class UniqueConstraintViolationException(
     string message,

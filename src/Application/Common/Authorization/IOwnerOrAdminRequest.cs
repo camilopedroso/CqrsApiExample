@@ -1,16 +1,16 @@
 namespace CqrsApiExample.Application.Common.Authorization;
 
 /// <summary>
-///     A request about one user's data: that user may make it, and so may an administrator.
+///     Um request sobre os dados de um usuário: esse usuário pode fazê-lo, e um administrador também.
 /// </summary>
 /// <remarks>
-///     This is resource-based authorization: the decision depends on the data the request is about,
-///     not only on who is asking. <c>AuthorizationDecorator</c> compares <see cref="OwnerId"/> with the
-///     caller's id and answers <c>Auth.Forbidden</c> (403) when they differ, whether or not that user
-///     exists, so a 403 never confirms an id.
+///     É autorização baseada em recurso: a decisão depende dos dados de que o request trata,
+///     não só de quem está pedindo. O <c>AuthorizationDecorator</c> compara <see cref="OwnerId"/> com o
+///     id de quem chama e responde <c>Auth.Forbidden</c> (403) quando são diferentes, exista ou não
+///     esse usuário, então um 403 nunca confirma um id.
 /// </remarks>
 public interface IOwnerOrAdminRequest
 {
-    /// <summary>The id of the user whose data the request reads or changes.</summary>
+    /// <summary>O id do usuário cujos dados o request lê ou altera.</summary>
     Guid OwnerId { get; }
 }

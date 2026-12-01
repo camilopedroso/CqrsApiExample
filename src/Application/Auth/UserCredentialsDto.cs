@@ -3,14 +3,14 @@ using CqrsApiExample.Domain.UserAggregate;
 namespace CqrsApiExample.Application.Auth;
 
 /// <summary>
-///     What the login needs to know about a user: who it is and its password hash.
+///     O que o login precisa saber sobre um usuário: quem ele é e o hash da sua senha.
 /// </summary>
 /// <remarks>
-///     A read model of its own, separate from <c>UserDto</c>, so the hash never travels through
-///     the read models the API returns. Only the login reads it
+///     Um read model próprio, separado do <c>UserDto</c>, para que o hash nunca passe pelos
+///     read models que a API devolve. Só o login o lê
 ///     (<c>IUserQueries.GetCredentialsByEmailAsync</c>).
 /// </remarks>
-/// <param name="Id">The user's id; it becomes the token's <c>sub</c> claim.</param>
-/// <param name="PasswordHash">The stored hash, checked with <c>IPasswordHasher.Verify</c>.</param>
-/// <param name="Role">The user's role; it becomes the token's <c>role</c> claim.</param>
+/// <param name="Id">O id do usuário; vira a claim <c>sub</c> do token.</param>
+/// <param name="PasswordHash">O hash gravado, conferido com <c>IPasswordHasher.Verify</c>.</param>
+/// <param name="Role">O papel do usuário; vira a claim <c>role</c> do token.</param>
 public sealed record UserCredentialsDto(Guid Id, string PasswordHash, UserRole Role);

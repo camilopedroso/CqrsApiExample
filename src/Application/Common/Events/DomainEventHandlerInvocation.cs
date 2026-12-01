@@ -1,16 +1,16 @@
 namespace CqrsApiExample.Application.Common.Events;
 
-/// <summary>A single handler ready to handle one domain event.</summary>
+/// <summary>Um único handler pronto para tratar um evento de domínio.</summary>
 /// <remarks>
-///     The handler and the event are already captured in <see cref="InvokeAsync" />, so the caller
-///     (the outbox) can run it without knowing the event's concrete type.
-///     <see cref="IDomainEventDispatcher.GetInvocations" /> creates one per handler.
+///     O handler e o evento já estão capturados em <see cref="InvokeAsync" />, então quem chama
+///     (o outbox) pode executá-lo sem conhecer o tipo concreto do evento.
+///     <see cref="IDomainEventDispatcher.GetInvocations" /> cria uma por handler.
 /// </remarks>
 /// <param name="HandlerName">
-///     Stable name of the handler (its type's full name), used to remember that it already ran.
-///     The outbox stores it in <c>OutboxMessageConsumers</c> and skips it on a retry.
+///     Nome estável do handler (o nome completo do seu tipo), usado para lembrar que ele já rodou.
+///     O outbox o grava em <c>OutboxMessageConsumers</c> e o pula numa nova tentativa.
 /// </param>
-/// <param name="InvokeAsync">Runs the handler for the event.</param>
+/// <param name="InvokeAsync">Executa o handler para o evento.</param>
 public sealed record DomainEventHandlerInvocation(
     string HandlerName,
     Func<CancellationToken, Task> InvokeAsync);

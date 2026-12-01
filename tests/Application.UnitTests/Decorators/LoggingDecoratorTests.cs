@@ -29,7 +29,7 @@ public class LoggingDecoratorTests
         result.Value.Should().Be(user);
         var record = _logger.Collector.LatestRecord;
         record.Level.Should().Be(LogLevel.Information);
-        record.Message.Should().StartWith("CreateUserCommand handled in");
+        record.Message.Should().StartWith("CreateUserCommand concluído em");
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public class LoggingDecoratorTests
         // Assert
         var record = _logger.Collector.LatestRecord;
         record.Level.Should().Be(LogLevel.Warning);
-        record.Message.Should().Contain("CreateUserCommand failed").And.Contain(Errors.Users.DuplicateEmail.Code);
+        record.Message.Should().Contain("CreateUserCommand falhou").And.Contain(Errors.Users.DuplicateEmail.Code);
     }
 
     [Fact]

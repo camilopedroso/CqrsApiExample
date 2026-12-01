@@ -5,17 +5,17 @@ using CqrsApiExample.Domain.Common.Results;
 
 namespace CqrsApiExample.Application.Users.Queries.GetUserById;
 
-/// <summary>Returns one user as a <see cref="UserDto" />, or <c>User.NotFound</c>.</summary>
+/// <summary>Devolve um usuário como <see cref="UserDto" />, ou <c>User.NotFound</c>.</summary>
 /// <remarks>
 ///     <para>
-///         A query handler: it depends only on <see cref="IUserQueries" />, never on the repository
-///         or the unit of work (an architecture test enforces it). The read side projects straight
-///         to <see cref="UserDto" />, so no <c>User</c> aggregate is built and nothing is tracked.
+///         Um query handler: depende só de <see cref="IUserQueries" />, nunca do repositório
+///         nem da unit of work (um teste de arquitetura garante isso). O lado de leitura projeta direto
+///         para <see cref="UserDto" />, então nenhum agregado <c>User</c> é montado e nada é rastreado.
 ///     </para>
 ///     <para>
-///         Callers get it wrapped in <c>LoggingDecorator</c> → <c>AuthorizationDecorator</c> → <c>ValidationDecorator</c>, so
-///         <see cref="GetUserByIdQueryValidator" /> has already rejected <see cref="Guid.Empty" />
-///         when <see cref="Handle" /> runs. The controller answers 200 with the user, or 404 with
+///         Quem chama o recebe envolvido em <c>LoggingDecorator</c> → <c>AuthorizationDecorator</c> → <c>ValidationDecorator</c>, então
+///         o <see cref="GetUserByIdQueryValidator" /> já recusou <see cref="Guid.Empty" />
+///         quando <see cref="Handle" /> roda. O controller responde 200 com o usuário, ou 404 com
 ///         <c>User.NotFound</c>.
 ///     </para>
 /// </remarks>
@@ -26,17 +26,17 @@ public sealed class GetUserByIdQueryHandler(IUserQueries userQueries) :
         GetUserByIdQuery request,
         CancellationToken cancellationToken)
     {
-        // null means "no user with this id": the read side doesn't decide what that means.
+        // null significa "nenhum usuário com este id": o lado de leitura não decide o que isso significa.
         UserDto? user = await userQueries.GetByIdAsync(request.Id, cancellationToken);
 
         if (user is null)
         {
-            // Here it becomes an expected failure, not an exception: the Error converts implicitly
-            // to a failed Result<UserDto>, and the controller maps it to 404.
+            // Aqui vira uma falha esperada, não uma exceção: o Error converte implicitamente
+            // num Result<UserDto> de falha, e o controller o converte em 404.
             return Errors.Users.UserNotFound;
         }
 
-        // The UserDto converts implicitly to a successful Result<UserDto>.
+        // O UserDto converte implicitamente num Result<UserDto> de sucesso.
         return user;
     }
 }

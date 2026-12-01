@@ -32,7 +32,7 @@ public class DomainEventDispatcherTests
         // Assert
         invocation.HandlerName.Should().Be(typeof(SendWelcomeEmailWhenUserCreated).FullName);
         _emailSender.Verify(x => x.SendAsync("john@doe.com",
-                                             "Welcome!",
+                                             "Boas-vindas!",
                                              It.Is<string>(body => body.Contains("John")),
                                              It.IsAny<CancellationToken>()),
                             Times.Once);

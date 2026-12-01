@@ -2,14 +2,14 @@ using CqrsApiExample.Application.Auth;
 
 namespace CqrsApiExample.Application.Common.Interfaces.Authentication;
 
-/// <summary>Issues the access token a client sends in <c>Authorization: Bearer</c>.</summary>
+/// <summary>Emite o access token que um cliente envia em <c>Authorization: Bearer</c>.</summary>
 /// <remarks>
-///     Implemented in the Infrastructure as a signed JWT (<c>JwtAccessTokenIssuer</c>). The API
-///     validates the same tokens with the same settings (<c>Jwt</c> section), so whatever this
-///     issues is what the API accepts.
+///     Implementado na Infrastructure como um JWT assinado (<c>JwtAccessTokenIssuer</c>). A API
+///     valida os mesmos tokens com as mesmas configurações (seção <c>Jwt</c>), então o que este
+///     emite é o que a API aceita.
 /// </remarks>
 public interface IAccessTokenIssuer
 {
-    /// <summary>A token for the user whose credentials were just verified.</summary>
+    /// <summary>Um token para o usuário cujas credenciais acabaram de ser conferidas.</summary>
     AccessTokenDto Issue(UserCredentialsDto user);
 }

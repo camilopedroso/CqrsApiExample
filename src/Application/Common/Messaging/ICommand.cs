@@ -1,11 +1,11 @@
 namespace CqrsApiExample.Application.Common.Messaging;
 
-/// <summary>Changes state (write side).</summary>
+/// <summary>Altera estado (lado de escrita).</summary>
 /// <remarks>
-///     Its handler uses repositories and commits with <c>IUnitOfWork</c>. It still returns a read
-///     model (e.g. <c>UserDto</c>), never a domain entity. An architecture test requires commands
-///     to live in a <c>.Commands.</c> namespace and to be named <c>*Command</c>, for example
+///     O seu handler usa repositórios e faz o commit com <c>IUnitOfWork</c>. Mesmo assim devolve um read
+///     model (por exemplo <c>UserDto</c>), nunca uma entidade de domínio. Um teste de arquitetura exige que
+///     os commands fiquem num namespace <c>.Commands.</c> e tenham o nome <c>*Command</c>, por exemplo
 ///     <c>CreateUserCommand : ICommand&lt;Result&lt;UserDto&gt;&gt;</c>.
 /// </remarks>
-/// <typeparam name="TResult">What the handler returns.</typeparam>
+/// <typeparam name="TResult">O que o handler devolve.</typeparam>
 public interface ICommand<TResult> : IRequest<TResult>;

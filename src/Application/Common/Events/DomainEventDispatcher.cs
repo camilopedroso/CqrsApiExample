@@ -6,69 +6,69 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CqrsApiExample.Application.Common.Events;
 
 /// <summary>
-///     Finds the handlers of a domain event and wraps each one in a
-///     <see cref="DomainEventHandlerInvocation" />, without running them.
+///     Encontra os handlers de um evento de domínio e envolve cada um numa
+///     <see cref="DomainEventHandlerInvocation" />, sem executá-los.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The caller is <c>OutboxProcessor</c> (Infrastructure). It runs each invocation on its own
-///         and records the ones that finished in <c>OutboxMessageConsumers</c> by
-///         <see cref="DomainEventHandlerInvocation.HandlerName" />, so a retry only reruns the
-///         handlers that failed. That is why this class hands out invocations instead of
-///         calling every handler itself.
+///         Quem chama é o <c>OutboxProcessor</c> (Infrastructure). Ele roda cada invocação
+///         separadamente e registra as que terminaram em <c>OutboxMessageConsumers</c> pelo
+///         <see cref="DomainEventHandlerInvocation.HandlerName" />, então uma nova tentativa só roda
+///         de novo os handlers que falharam. É por isso que esta classe entrega invocações em vez
+///         de chamar cada handler ela mesma.
 ///     </para>
 ///     <para>
-///         The outbox deserializes an event as <see cref="IDomainEvent" />, but handlers are
-///         registered as <c>IDomainEventHandler&lt;TEvent&gt;</c> for the concrete type
-///         (for example <c>UserCreatedDomainEvent</c>), which is only known at run time.
-///         <see cref="GetInvocations" /> bridges the two with reflection: it closes the generic
-///         <see cref="CreateInvocations{TDomainEvent}" /> over the event's runtime type, and from
-///         there on the code is strongly typed again.
+///         O outbox desserializa um evento como <see cref="IDomainEvent" />, mas os handlers são
+///         registrados como <c>IDomainEventHandler&lt;TEvent&gt;</c> do tipo concreto
+///         (por exemplo <c>UserCreatedDomainEvent</c>), que só é conhecido em tempo de execução.
+///         <see cref="GetInvocations" /> liga os dois com reflection: fecha o método genérico
+///         <see cref="CreateInvocations{TDomainEvent}" /> com o tipo do evento em tempo de execução,
+///         e dali em diante o código volta a ser fortemente tipado.
 ///     </para>
 ///     <para>
-///         Registered as scoped, so the handlers come from the outbox's scope, with their own
-///         scoped dependencies.
+///         Registrado como scoped, então os handlers vêm do escopo do outbox, com as suas próprias
+///         dependências scoped.
 ///     </para>
 /// </remarks>
 public sealed class DomainEventDispatcher(IServiceProvider serviceProvider) : IDomainEventDispatcher
 {
-    // The open generic method CreateInvocations<TDomainEvent>, looked up once for the whole app.
-    // It is private and an instance method, hence the binding flags.
+    // O método genérico aberto CreateInvocations<TDomainEvent>, buscado uma vez para a aplicação toda.
+    // Ele é privado e de instância, daí os binding flags.
     private static readonly MethodInfo CreateInvocationsDefinition =
         typeof(DomainEventDispatcher).GetMethod(
             nameof(CreateInvocations),
             BindingFlags.NonPublic | BindingFlags.Instance)!;
 
-    // One closed method per event type (CreateInvocations<UserCreatedDomainEvent>, ...).
-    // MakeGenericMethod is slow, and the outbox polls all the time, so its result is cached.
-    // Static, so it outlives the scope the outbox creates on every iteration, and concurrent
-    // because scopes can use it at the same time.
+    // Um método fechado por tipo de evento (CreateInvocations<UserCreatedDomainEvent>, ...).
+    // O MakeGenericMethod é lento, e o outbox consulta o banco o tempo todo, então o resultado fica em cache.
+    // Estático, para sobreviver ao escopo que o outbox cria a cada iteração, e concorrente
+    // porque vários escopos podem usá-lo ao mesmo tempo.
     private static readonly ConcurrentDictionary<Type, MethodInfo> CreateInvocationsByEventType = new();
 
     public IReadOnlyList<DomainEventHandlerInvocation> GetInvocations(IDomainEvent domainEvent)
     {
-        // The runtime type, e.g. UserCreatedDomainEvent, not the IDomainEvent of the parameter.
+        // O tipo em tempo de execução, por exemplo UserCreatedDomainEvent, e não o IDomainEvent do parâmetro.
         Type eventType = domainEvent.GetType();
 
-        // The event's runtime type picks the handlers, so close the generic method over it once per type.
+        // O tipo do evento em tempo de execução escolhe os handlers, então o método genérico é fechado com ele uma vez por tipo.
         MethodInfo createInvocations = CreateInvocationsByEventType.GetOrAdd(
             eventType,
             type => CreateInvocationsDefinition.MakeGenericMethod(type));
 
-        // Calls CreateInvocations<TEvent>(domainEvent) on this instance. Invoke only resolves the
-        // handlers and builds the delegates; no handler runs here, so a handler's exception is
-        // thrown later by InvokeAsync, unwrapped, and never as a TargetInvocationException.
+        // Chama CreateInvocations<TEvent>(domainEvent) nesta instância. O Invoke só resolve os
+        // handlers e monta os delegates; nenhum handler roda aqui, então a exceção de um handler é
+        // lançada depois, pelo InvokeAsync, sem embrulho, e nunca como TargetInvocationException.
         object? invocations = createInvocations.Invoke(this, [domainEvent]);
 
         return (IReadOnlyList<DomainEventHandlerInvocation>)invocations!;
     }
 
-    // Strongly typed from here on: TDomainEvent is the concrete event type.
+    // Fortemente tipado daqui em diante: TDomainEvent é o tipo concreto do evento.
     private List<DomainEventHandlerInvocation> CreateInvocations<TDomainEvent>(TDomainEvent domainEvent)
         where TDomainEvent : IDomainEvent
     {
-        // Every handler registered for this event (assembly scanning in AddDomainEventHandlers).
-        // An event can have none, one or several; none means an empty list, not an error.
+        // Todo handler registrado para este evento (varredura do assembly em AddDomainEventHandlers).
+        // Um evento pode ter nenhum, um ou vários; nenhum significa uma lista vazia, não um erro.
         List<IDomainEventHandler<TDomainEvent>> handlers =
             [.. serviceProvider.GetServices<IDomainEventHandler<TDomainEvent>>()];
 
@@ -82,12 +82,12 @@ public sealed class DomainEventDispatcher(IServiceProvider serviceProvider) : ID
 
         return invocations;
 
-        // Pairs the handler's name with a delegate that runs it. The delegate captures the handler
-        // and the event, so the caller can run it later without knowing TDomainEvent.
+        // Junta o nome do handler com um delegate que o executa. O delegate captura o handler
+        // e o evento, para que quem chama possa executá-lo depois sem conhecer TDomainEvent.
         DomainEventHandlerInvocation CreateInvocation(IDomainEventHandler<TDomainEvent> handler)
         {
-            // The full type name is the handler's identity in OutboxMessageConsumers: renaming or
-            // moving a handler makes pending retries run it again.
+            // O nome completo do tipo é a identidade do handler em OutboxMessageConsumers: renomear ou
+            // mover um handler faz as tentativas pendentes o rodarem de novo.
             string handlerName = handler.GetType().FullName!;
 
             DomainEventHandlerInvocation invocation = new(

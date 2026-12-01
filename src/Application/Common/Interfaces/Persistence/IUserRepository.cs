@@ -3,49 +3,49 @@ using CqrsApiExample.Domain.UserAggregate;
 namespace CqrsApiExample.Application.Common.Interfaces.Persistence;
 
 /// <summary>
-///     Write side of the user feature: loads and tracks <see cref="User"/>
-///     aggregates. Changes are only persisted when
-///     <see cref="IUnitOfWork.SaveChangesAsync"/> is called. Reads that only
-///     display data go through <see cref="IUserQueries"/>.
+///     Lado de escrita da funcionalidade de usuários: carrega e rastreia agregados
+///     <see cref="User"/>. As mudanças só são persistidas quando
+///     <see cref="IUnitOfWork.SaveChangesAsync"/> é chamado. Leituras que só
+///     exibem dados passam por <see cref="IUserQueries"/>.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Used only by command handlers (an architecture test forbids queries from using it).
-///         It exposes only what the commands need, not a generic CRUD surface: a new command that
-///         needs another operation adds it here.
+///         Usado só pelos command handlers (um teste de arquitetura proíbe as queries de usá-lo).
+///         Expõe só o que os commands precisam, não uma superfície CRUD genérica: um novo command que
+///         precise de outra operação a acrescenta aqui.
 ///     </para>
 ///     <para>
-///         Works with domain entities, never read models, and never saves: it only tracks, so a
-///         handler can make several changes and commit them together, with their domain events,
-///         in one <see cref="IUnitOfWork.SaveChangesAsync"/>.
+///         Trabalha com entidades de domínio, nunca com read models, e nunca salva: só rastreia, para
+///         que um handler possa fazer várias mudanças e fazer o commit de todas juntas, com os seus
+///         eventos de domínio, num único <see cref="IUnitOfWork.SaveChangesAsync"/>.
 ///     </para>
 ///     <para>
-///         Two implementations live in the Infrastructure, chosen by <c>Persistence:Provider</c>:
-///         <c>UserRepository</c> (EF Core, tracks in the <c>DbContext</c>) and
-///         <c>AdoUserRepository</c> (ADO.NET, tracks in the scoped <c>AdoChangeSet</c>). Both are
-///         wrapped by <c>UserRepositoryInstrumentationDecorator</c>, so a new method needs both
-///         implementations and the decorator.
+///         Há duas implementações na Infrastructure, escolhidas por <c>Persistence:Provider</c>:
+///         <c>UserRepository</c> (EF Core, rastreia no <c>DbContext</c>) e
+///         <c>AdoUserRepository</c> (ADO.NET, rastreia no <c>AdoChangeSet</c> scoped). As duas são
+///         envolvidas pelo <c>UserRepositoryInstrumentationDecorator</c>, então um método novo precisa
+///         das duas implementações e do decorator.
 ///     </para>
 /// </remarks>
 public interface IUserRepository
 {
-    /// <summary>Whether a user with this email is already stored.</summary>
+    /// <summary>Se já existe um usuário gravado com este email.</summary>
     /// <remarks>
-    ///     The fast path for duplicate emails, checked before <see cref="Add" />. It can't stop two
-    ///     concurrent requests with the same email; the unique index does, and the commit then
-    ///     throws <c>UniqueConstraintViolationException</c>.
+    ///     O caminho rápido para emails duplicados, checado antes de <see cref="Add" />. Ele não consegue
+    ///     barrar dois requests concorrentes com o mesmo email; o índice único consegue, e então o commit
+    ///     lança <c>UniqueConstraintViolationException</c>.
     /// </remarks>
     /// <param name="email">
-    ///     The normalized email (trimmed and lowercase, as <c>User.Create</c> stores it), so pass
-    ///     <c>user.Email</c>, not the raw input.
+    ///     O email normalizado (sem espaços nas pontas e em minúsculas, como <c>User.Create</c> o grava),
+    ///     então passe <c>user.Email</c>, não a entrada crua.
     /// </param>
-    /// <param name="cancellationToken">The request's token.</param>
+    /// <param name="cancellationToken">O token do request.</param>
     Task<bool> ExistsByEmailAsync(string email, CancellationToken cancellationToken);
 
     /// <summary>
-    ///     Tracks a new user to be inserted on the next <see cref="IUnitOfWork.SaveChangesAsync"/>.
-    ///     Nothing reaches the database here, which is why it is synchronous.
+    ///     Rastreia um usuário novo, para ser inserido no próximo <see cref="IUnitOfWork.SaveChangesAsync"/>.
+    ///     Nada chega ao banco aqui, por isso o método é síncrono.
     /// </summary>
-    /// <param name="user">A user built by <c>User.Create</c>, so its invariants already hold.</param>
+    /// <param name="user">Um usuário criado por <c>User.Create</c>, então as suas invariantes já valem.</param>
     void Add(User user);
 }

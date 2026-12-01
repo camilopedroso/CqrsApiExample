@@ -89,7 +89,7 @@ Authorization: Bearer {{login.response.body.accessToken}}
 #     saved with the user in one transaction and a background worker sends it
 #     about 2 s later (retried if the email service fails; see 8.4).
 #     The email sender is a stand-in that only logs it, so look for
-#     `Email "Welcome!" sent` in the API output (docker compose logs api).
+#     `Email "Boas-vindas!" sent` in the API output (docker compose logs api).
 # @name createUser
 POST {{api}}/users
 Content-Type: application/json
@@ -178,8 +178,8 @@ Authorization: Bearer {{memberLogin.response.body.accessToken}}
 
 ### 5.1 Several invalid fields at once
 #   400 errorCodes ["User.InvalidName", "User.InvalidEmail"]
-#   errors: Name -> "'Name' must not be empty."
-#           Email -> "'Email' is not a valid email address."
+#   errors: Name -> "O nome é obrigatório e deve ter no máximo 100 caracteres."
+#           Email -> "O email é obrigatório, deve ser um endereço válido e ter no máximo 256 caracteres."
 POST {{api}}/users
 Content-Type: application/json
 
@@ -354,8 +354,8 @@ Authorization: Bearer not.a.token
 #  8.3 Logs (docker compose logs api, or the dotnet run output)
 #      Each request is logged with its elapsed time, and failures with their
 #      error codes, for example:
-#        CreateUserCommand handled in 42.9 ms
-#        CreateUserCommand failed in 2.5 ms with User.DuplicateEmail
+#        CreateUserCommand concluído em 42.9 ms
+#        CreateUserCommand falhou em 2.5 ms com User.DuplicateEmail
 #      Request bodies are never logged (they carry personal data).
 #
 #  8.4 Outbox (how the welcome email of 3.1 is delivered)
