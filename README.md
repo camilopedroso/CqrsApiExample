@@ -1,106 +1,109 @@
 # CqrsApiExample
 
-*Português: [README.pt-br.md](README.pt-br.md)*
+*English: [README.en.md](README.en.md)*
 
-An ASP.NET Core Web API (.NET 10) that shows Clean Architecture and CQRS end to end. The domain
-is deliberately small (users), so the code is about the plumbing a real API needs: commands and
-queries without a mediator library, a persistence-ignorant domain, domain events delivered through
-a transactional outbox, two interchangeable persistence providers (EF Core and plain ADO.NET),
-consistent error responses, and tests at every layer.
+Uma Web API ASP.NET Core (.NET 10) que mostra Clean Architecture e CQRS de ponta a ponta. O domínio
+é pequeno de propósito (usuários), então o código trata da infraestrutura que uma API real precisa:
+commands e queries sem biblioteca de mediator, um domínio que ignora a persistência, eventos de
+domínio entregues por um outbox transacional, dois provedores de persistência intercambiáveis
+(EF Core e ADO.NET puro), respostas de erro consistentes e testes em todas as camadas.
 
-## What it shows
+## O que o projeto mostra
 
-- **CQRS without MediatR.** The project's own `ICommand`/`IQuery`/`IRequestHandler` contracts.
-  Every handler is wrapped in decorators (logging → authorization → validation) composed at startup, and each
-  controller action receives its handler as a parameter, so its dependency is explicit.
-- **A persistence-ignorant domain.** No EF Core, no attributes, no NuGet packages. Aggregates
-  protect their invariants through factories that return the project's own `Result<T>`, and
-  errors carry stable codes (`User.NotFound`, `User.DuplicateEmail`).
-- **Separate write and read sides.** Commands load aggregates through repositories and commit
-  with a unit of work. Queries project straight to read models with `AsNoTracking()`.
-- **Transactional outbox.** Domain events are saved in the same transaction as the changes and
-  delivered by a background service: at-least-once, exponential backoff, a dead letter after the
-  last attempt, per-handler idempotency, and safe with several API instances.
-- **Two persistence providers, one flag.** `Persistence:Provider` picks EF Core or hand-written
-  ADO.NET behind the same interfaces, with the same outbox guarantee. Both are instrumented with
-  logs and a metrics histogram, and compared with BenchmarkDotNet.
-- **JWT authentication.** Registration stores a PBKDF2 password hash; `POST /api/auth/login`
-  issues a short-lived HS256 access token. Every endpoint requires a token unless it says
-  `[AllowAnonymous]` (a fallback policy), and an architecture test makes each action declare it.
-- **Authorization in the use cases.** A request declares who may send it (`IAdminOnlyRequest`,
-  `IOwnerOrAdminRequest`) and a decorator enforces it from the caller's token: members read only
-  themselves, administrators read anyone. A member gets `403` for someone else's id whether it
-  exists or not, so the answer never confirms an id.
-  Every row records who created and last changed it (`CreatedBy`/`ModifiedBy`), from the same token.
-- **HTTP hardening.** Lists are paged (at most 100 per page). Login and registration are rate limited
-  per IP, everything else per user; over the limit the API answers `429` with `Retry-After`. Every
-  response carries security headers (`nosniff`, frame denial, a strict CSP), CORS allows only the
-  configured origins, and Kestrel caps request bodies at 64 KB.
-- **Least-privilege database access.** The API connects as `cqrs_api_app`, a login that may only read
-  and write rows in its own schemas (a role created by a migration). Migrations and the seed run as
-  `sa`, only at startup in Development. Integration tests prove the login can't alter the schema.
-- **Consistent errors.** Every error, including the ones the framework raises (unknown route,
-  malformed JSON, missing token, 405, 415), is an RFC 9457 ProblemDetails with `errorCodes` and a `traceId`.
-- **Tests per layer.** Unit tests, integration tests against a real SQL Server (Testcontainers),
-  HTTP tests with `WebApplicationFactory`, and architecture tests that enforce the layer rules.
+- **CQRS sem MediatR.** Contratos próprios `ICommand`/`IQuery`/`IRequestHandler`. Cada handler é
+  envolvido por decorators (logging → autorização → validação) montados na inicialização, e cada action do
+  controller recebe o seu handler como parâmetro, então a dependência fica explícita.
+- **Um domínio que ignora a persistência.** Sem EF Core, sem atributos, sem pacotes NuGet. Os
+  agregados protegem suas invariantes por meio de factories que retornam o `Result<T>` do próprio
+  projeto, e os erros têm códigos estáveis (`User.NotFound`, `User.DuplicateEmail`).
+- **Lados de escrita e de leitura separados.** Os commands carregam agregados por repositórios e
+  confirmam com uma unit of work. As queries projetam direto para modelos de leitura com
+  `AsNoTracking()`.
+- **Outbox transacional.** Os eventos de domínio são gravados na mesma transação que as alterações
+  e entregues por um serviço em segundo plano: pelo menos uma vez (*at-least-once*), backoff
+  exponencial, *dead letter* depois da última tentativa, idempotência por handler, e seguro com
+  várias instâncias da API.
+- **Dois provedores de persistência, uma flag.** `Persistence:Provider` escolhe EF Core ou ADO.NET
+  escrito à mão por trás das mesmas interfaces, com a mesma garantia do outbox. Os dois são
+  instrumentados com logs e um histograma de métricas, e comparados com BenchmarkDotNet.
+- **Autenticação com JWT.** O cadastro grava um hash PBKDF2 da senha; `POST /api/auth/login`
+  emite um access token HS256 de vida curta. Todo endpoint exige token, a não ser que declare
+  `[AllowAnonymous]` (uma fallback policy), e um teste de arquitetura obriga cada action a dizer qual.
+- **Autorização nos casos de uso.** Cada request declara quem pode enviá-la (`IAdminOnlyRequest`,
+  `IOwnerOrAdminRequest`) e um decorator aplica a regra a partir do token: membros leem só a si
+  mesmos, administradores leem qualquer um. Um membro recebe `403` para o id de outra pessoa, exista
+  ele ou não, então a resposta nunca confirma um id.
+  Cada linha registra quem a criou e alterou por último (`CreatedBy`/`ModifiedBy`), a partir do mesmo token.
+- **HTTP endurecido.** Listas são paginadas (no máximo 100 por página). Login e cadastro têm limite
+  de requisições por IP, o resto por usuário; acima do limite a API responde `429` com `Retry-After`.
+  Toda resposta leva headers de segurança (`nosniff`, bloqueio de frames, uma CSP restrita), o CORS só
+  libera as origens configuradas e o Kestrel limita o corpo das requisições a 64 KB.
+- **Acesso ao banco com privilégio mínimo.** A API conecta como `cqrs_api_app`, um login que só lê e
+  grava linhas nos próprios schemas (uma role criada por migration). Migrations e seed rodam como
+  `sa`, só na inicialização em Development. Testes de integração provam que o login não altera o schema.
+- **Erros consistentes.** Todo erro, inclusive os que o framework gera (rota inexistente, JSON
+  malformado, token ausente, 405, 415), é um ProblemDetails (RFC 9457) com `errorCodes` e um `traceId`.
+- **Testes por camada.** Testes unitários, testes de integração contra um SQL Server real
+  (Testcontainers), testes HTTP com `WebApplicationFactory` e testes de arquitetura que garantem as
+  regras entre camadas.
 
-## Tech stack
+## Tecnologias
 
 .NET 10 · ASP.NET Core · SQL Server 2022 · EF Core 10 · Microsoft.Data.SqlClient ·
 FluentValidation · OpenAPI + Swagger UI · xUnit · FluentAssertions · Moq · Testcontainers ·
 NetArchTest · BenchmarkDotNet · Docker Compose
 
-## Getting started
+## Como rodar
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and Docker.
+Você precisa do [SDK do .NET 10](https://dotnet.microsoft.com/download) e do Docker.
 
-**Everything in containers** (SQL Server + API):
+**Tudo em contêineres** (SQL Server + API):
 
 ```bash
 docker compose up --build
 ```
 
-**Or only the database in Docker**, with the API running locally (better for debugging):
+**Ou só o banco no Docker**, com a API rodando localmente (melhor para depurar):
 
 ```bash
 docker compose up db
 dotnet run --project src/Api
 ```
 
-Then open <http://localhost:5235/swagger>. The OpenAPI document is at `/openapi/v1.json`.
+Depois abra <http://localhost:5235/swagger>. O documento OpenAPI fica em `/openapi/v1.json`.
 
-In the Development environment the API applies the EF Core migrations and seeds one administrator
-(`jane.doe@example.com`, password `JaneDoe.Dev.2026`, local only). Everyone who registers is a member. SQL Server listens on `127.0.0.1:14330` (database `CqrsApi`) with a local-only SA
-password; set `MSSQL_SA_PASSWORD` to use another one. Outside Development nothing is applied
-automatically: run the migrations as a deployment step and provide `ConnectionStrings__Database`.
+No ambiente Development, a API aplica as migrations do EF Core e cria um administrador inicial
+(`jane.doe@example.com`, senha `JaneDoe.Dev.2026`, só para uso local). Quem se cadastra é membro. O SQL Server escuta em `127.0.0.1:14330` (banco `CqrsApi`) com uma senha de SA só para
+uso local; defina `MSSQL_SA_PASSWORD` para usar outra. Fora de Development nada é aplicado
+automaticamente: rode as migrations como uma etapa do deploy e forneça `ConnectionStrings__Database`.
 
-[`_requests/users.rest`](_requests/users.rest) is a guided tour of the API for the VS Code
-[REST Client](https://marketplace.visualstudio.com/items?itemName=humao.rest-client) extension,
-error cases included.
+[`_requests/users.rest`](_requests/users.rest) é um tour guiado pela API para a extensão
+[REST Client](https://marketplace.visualstudio.com/items?itemName=humao.rest-client) do VS Code,
+incluindo os casos de erro.
 
 ## API
 
-| Method | Route | Token | Success | Errors |
+| Método | Rota | Token | Sucesso | Erros |
 |---|---|---|---|---|
-| `POST` | `/api/users` | no | `201` with `Location` | `400` validation, `409 User.DuplicateEmail`, `429` |
-| `POST` | `/api/auth/login` | no | `200` access token | `400` validation, `401 Auth.InvalidCredentials`, `429` |
-| `GET` | `/api/users?page=1&pageSize=20` | admin | `200` one page, oldest first | `400 Paging.*`, `401 Request.Unauthorized`, `403 Auth.Forbidden` |
-| `GET` | `/api/users/{id}` | owner or admin | `200` the user | `400 User.InvalidId`, `401`, `403 Auth.Forbidden`, `404 User.NotFound` |
+| `POST` | `/api/users` | não | `201` com `Location` | `400` validação, `409 User.DuplicateEmail`, `429` |
+| `POST` | `/api/auth/login` | não | `200` access token | `400` validação, `401 Auth.InvalidCredentials`, `429` |
+| `GET` | `/api/users?page=1&pageSize=20` | admin | `200` uma página, mais antigos primeiro | `400 Paging.*`, `401 Request.Unauthorized`, `403 Auth.Forbidden` |
+| `GET` | `/api/users/{id}` | dono ou admin | `200` o usuário | `400 User.InvalidId`, `401`, `403 Auth.Forbidden`, `404 User.NotFound` |
 
 ```http
 POST /api/users
 Content-Type: application/json
 
-{ "name": "John", "surname": "Doe", "email": "john@doe.com", "password": "at least 8 characters" }
+{ "name": "John", "surname": "Doe", "email": "john@doe.com", "password": "pelo menos 8 caracteres" }
 ```
 
-Then log in and send the token on the protected routes:
+Depois faça login e envie o token nas rotas protegidas:
 
 ```http
 POST /api/auth/login
 Content-Type: application/json
 
-{ "email": "john@doe.com", "password": "at least 8 characters" }
+{ "email": "john@doe.com", "password": "pelo menos 8 caracteres" }
 ```
 
 ```json
@@ -112,13 +115,14 @@ GET /api/users
 Authorization: Bearer eyJhbGciOi...
 ```
 
-A list answers one page: `{ "items": [...], "page": 1, "pageSize": 20, "totalCount": 42, "totalPages": 3 }`.
+Uma lista responde uma página: `{ "items": [...], "page": 1, "pageSize": 20, "totalCount": 42, "totalPages": 3 }`.
 
-In Swagger UI, use the **Authorize** button. A wrong password and an unknown email get the same
-`401 Auth.InvalidCredentials`, so the API never reveals which emails have an account. A missing,
-expired or badly signed token gets `401 Request.Unauthorized` with a `WWW-Authenticate` header.
+No Swagger UI, use o botão **Authorize**. Senha errada e email desconhecido recebem o mesmo
+`401 Auth.InvalidCredentials`, então a API nunca revela quais emails têm conta. Um token ausente,
+expirado ou com assinatura inválida recebe `401 Request.Unauthorized` com o header `WWW-Authenticate`.
 
-Errors use `application/problem+json`. Clients should branch on `errorCodes`, not on the messages:
+Os erros usam `application/problem+json`. Os clientes devem decidir pelos `errorCodes`, não pelas
+mensagens:
 
 ```json
 {
@@ -130,121 +134,121 @@ Errors use `application/problem+json`. Clients should branch on `errorCodes`, no
 }
 ```
 
-A route that doesn't exist (including a non-GUID id) answers `404 Request.NotFound`, and a body
-that can't be parsed answers `400 Request.Invalid`.
+Uma rota que não existe (inclusive um id que não é GUID) responde `404 Request.NotFound`, e um corpo
+que não pode ser lido responde `400 Request.Invalid`.
 
-## Architecture
+## Arquitetura
 
 ```mermaid
 flowchart LR
-    Api["Api<br/>controllers, error handling"] --> Application
-    Api --> Contracts["Contracts<br/>request/response DTOs"]
+    Api["Api<br/>controllers, tratamento de erros"] --> Application
+    Api --> Contracts["Contracts<br/>DTOs de request/response"]
     Api --> Infrastructure
     Infrastructure["Infrastructure<br/>EF Core, ADO.NET, outbox"] --> Application
-    Application["Application<br/>commands, queries, handlers"] --> Domain["Domain<br/>aggregates, events, results"]
+    Application["Application<br/>commands, queries, handlers"] --> Domain["Domain<br/>agregados, eventos, results"]
 ```
 
-Dependencies point inward, and the architecture tests fail if a layer reaches outward.
-A request goes through:
+As dependências apontam para dentro, e os testes de arquitetura falham se uma camada aponta para
+fora. Uma requisição passa por:
 
-1. The controller builds a command or query and calls its handler.
-2. Decorators log the request and run its FluentValidation validator.
-3. The handler uses the domain and the persistence abstractions, and returns a `Result<T>`.
-4. The controller turns the result into a response, or into a ProblemDetails.
-   Unexpected exceptions go to a global handler, which logs them once and answers `500`.
+1. O controller monta um command ou query e chama o seu handler.
+2. Os decorators registram a requisição no log e rodam o validador FluentValidation dela.
+3. O handler usa o domínio e as abstrações de persistência, e retorna um `Result<T>`.
+4. O controller transforma o resultado numa resposta, ou num ProblemDetails.
+   Exceções inesperadas vão para um handler global, que as registra uma vez e responde `500`.
 
-More detail:
+Mais detalhes:
 
-- [`docs/architecture/c4-model.md`](docs/architecture/c4-model.md): C4 diagrams (context,
-  containers, components, the `POST /api/users` flow through the outbox, deployment).
-- [`CLAUDE.md`](CLAUDE.md): the design rules and the reasons behind them (outbox guarantees, the
-  provider flag, error codes, naming conventions).
+- [`docs/architecture/c4-model.md`](docs/architecture/c4-model.md): diagramas C4
+  (contexto, contêineres, componentes, o fluxo do `POST /api/users` pelo outbox, deployment).
+- [`CLAUDE.md`](CLAUDE.md) (em inglês): as regras de design e os motivos por trás delas (garantias
+  do outbox, a flag de provedor, códigos de erro, convenções de nomes).
 
-## Configuration
+## Configuração
 
-| Key | Values | Default |
+| Chave | Valores | Padrão |
 |---|---|---|
-| `ConnectionStrings:Database` | SQL Server connection string | none outside Development |
-| `ConnectionStrings:Migrations` | admin connection for migrations and seed (Development only) | falls back to `Database` |
-| `Persistence:Provider` | `Ado` or `EfCore` | `Ado` in `appsettings.json` |
-| `Jwt:SigningKey` | at least 32 bytes; signs and validates tokens | none outside Development |
-| `Jwt:Issuer`, `Jwt:Audience` | token issuer and audience | `CqrsApiExample`, `CqrsApiExample.Api` |
+| `ConnectionStrings:Database` | connection string do SQL Server | nenhum fora de Development |
+| `ConnectionStrings:Migrations` | conexão de administrador para migrations e seed (só em Development) | usa `Database` |
+| `Persistence:Provider` | `Ado` ou `EfCore` | `Ado` no `appsettings.json` |
+| `Jwt:SigningKey` | pelo menos 32 bytes; assina e valida os tokens | nenhum fora de Development |
+| `Jwt:Issuer`, `Jwt:Audience` | emissor e audiência do token | `CqrsApiExample`, `CqrsApiExample.Api` |
 | `Jwt:AccessTokenLifetime` | `hh:mm:ss` | `00:30:00` |
-| `RateLimiting:Global` | token bucket per user (or IP): `TokenLimit` (burst), `TokensPerPeriod`, `ReplenishmentPeriod` | `300`, then `5` per `00:00:01` |
-| `RateLimiting:Authentication` | login and registration, per IP (same keys) | `10`, then `1` per `00:00:06` |
-| `Cors:AllowedOrigins` | browser origins allowed to call the API | none |
+| `RateLimiting:Global` | token bucket por usuário (ou IP): `TokenLimit` (rajada), `TokensPerPeriod`, `ReplenishmentPeriod` | `300`, depois `5` por `00:00:01` |
+| `RateLimiting:Authentication` | login e cadastro, por IP (mesmas chaves) | `10`, depois `1` por `00:00:06` |
+| `Cors:AllowedOrigins` | origens de navegador que podem chamar a API | nenhuma |
 
-The signing key is like the connection string: not in `appsettings.json`, so every environment
-must provide its own (`Jwt__SigningKey`), and the API refuses to start without a valid one.
-Locally you can keep secrets out of the files with `dotnet user-secrets set Jwt:SigningKey "..." --project src/Api`;
-in other environments use environment variables or a vault (for example Azure Key Vault).
+A chave de assinatura é como a connection string: não está no `appsettings.json`, então cada
+ambiente precisa fornecer a sua (`Jwt__SigningKey`), e a API não inicia sem uma chave válida.
+Localmente dá para manter segredos fora dos arquivos com `dotnet user-secrets set Jwt:SigningKey "..." --project src/Api`;
+nos outros ambientes use variáveis de ambiente ou um cofre (por exemplo o Azure Key Vault).
 
-In Development and Compose the API connects as the least-privilege login `cqrs_api_app`
-(`MSSQL_APP_PASSWORD` overrides its local password); `sa` (`ConnectionStrings:Migrations`) only
-applies the migrations, creates that login and seeds. In production, create a login once, add its
-database user to the `cqrs_api_app_role` role, and give the API only that login.
+Em Development e no Compose a API conecta com o login de privilégio mínimo `cqrs_api_app`
+(`MSSQL_APP_PASSWORD` troca a senha local); o `sa` (`ConnectionStrings:Migrations`) só aplica as
+migrations, cria esse login e faz o seed. Em produção, crie um login uma vez, coloque o usuário dele
+na role `cqrs_api_app_role` e dê à API apenas esse login.
 
-Environment variables use `__` as the separator (`Persistence__Provider=EfCore`). With Compose:
+Variáveis de ambiente usam `__` como separador (`Persistence__Provider=EfCore`). Com o Compose:
 `PERSISTENCE_PROVIDER=EfCore docker compose up`.
 
-The persistence metrics are published on the `CqrsApiExample.Persistence` meter:
+As métricas de persistência são publicadas no meter `CqrsApiExample.Persistence`:
 
 ```bash
 dotnet-counters monitor -n CqrsApiExample.Api --counters CqrsApiExample.Persistence
 ```
 
-## Tests
+## Testes
 
 ```bash
-dotnet test CqrsApiExample.slnx                       # all tests (Docker must be running)
-dotnet test tests/Domain.UnitTests                    # one project
-dotnet test --filter "Category=Architecture"          # by category
+dotnet test CqrsApiExample.slnx                       # todos os testes (o Docker precisa estar rodando)
+dotnet test tests/Domain.UnitTests                    # um projeto
+dotnet test --filter "Category=Architecture"          # por categoria
 ```
 
-| Project | Covers |
+| Projeto | Cobre |
 |---|---|
-| `Domain.UnitTests` | entity invariants, equality, domain events, `Result<T>` |
-| `Application.UnitTests` | handlers, validators, decorators, the handler pipeline |
-| `Infrastructure.IntegrationTests` | both providers on a real SQL Server: mapping, unique index, unit of work, outbox processing, read side, metrics |
-| `Api.UnitTests` | controller actions, global exception handler, ProblemDetails shapes |
-| `Api.IntegrationTests` | the whole API over HTTP, run once per provider |
-| `Architecture.Tests` | layer dependencies and conventions on the compiled assemblies |
+| `Domain.UnitTests` | invariantes das entidades, igualdade, eventos de domínio, `Result<T>` |
+| `Application.UnitTests` | handlers, validadores, decorators, o pipeline de handlers |
+| `Infrastructure.IntegrationTests` | os dois provedores num SQL Server real: mapeamento, índice único, unit of work, processamento do outbox, lado de leitura, métricas |
+| `Api.UnitTests` | actions dos controllers, handler global de exceções, formato dos ProblemDetails |
+| `Api.IntegrationTests` | a API inteira via HTTP, rodada uma vez por provedor |
+| `Architecture.Tests` | dependências entre camadas e convenções, nos assemblies compilados |
 
-Integration tests start one SQL Server container per test assembly. The infrastructure tests get a
-new database per test; the HTTP tests share the database of the API instance they call and use
-unique emails.
+Os testes de integração sobem um contêiner SQL Server por assembly de teste. Os testes de
+infraestrutura ganham um banco novo por teste; os testes HTTP compartilham o banco da instância da
+API que chamam e usam e-mails únicos.
 
 ## Benchmarks
 
-EF Core versus ADO.NET for reads (list, get by id, email lookup) and writes (insert with the
-outbox row). They start their own SQL Server container:
+EF Core contra ADO.NET em leituras (listar, buscar por id, verificar e-mail) e escritas (insert com
+a linha do outbox). Eles sobem o próprio contêiner SQL Server:
 
 ```bash
 dotnet run -c Release --project benchmarks/Persistence.Benchmarks
 dotnet run -c Release --project benchmarks/Persistence.Benchmarks -- --filter *Read*
 ```
 
-Reports are written to `BenchmarkDotNet.Artifacts/results/`.
+Os relatórios vão para `BenchmarkDotNet.Artifacts/results/`.
 
-## Project structure
+## Estrutura do projeto
 
 ```text
 src/
-  Domain/            aggregates, domain events, Result<T>, error codes
-  Application/       commands, queries, handlers, validators, decorators, abstractions
-  Infrastructure/    EF Core and ADO.NET persistence, migrations, outbox, email sender
-  Contracts/         request and response DTOs
-  Api/               controllers, ProblemDetails, dependency injection, Program.cs
-tests/               one test project per layer, plus architecture tests
+  Domain/            agregados, eventos de domínio, Result<T>, códigos de erro
+  Application/       commands, queries, handlers, validadores, decorators, abstrações
+  Infrastructure/    persistência EF Core e ADO.NET, migrations, outbox, envio de e-mail
+  Contracts/         DTOs de request e response
+  Api/               controllers, ProblemDetails, injeção de dependência, Program.cs
+tests/               um projeto de teste por camada, mais os testes de arquitetura
 benchmarks/          EF Core vs ADO.NET (BenchmarkDotNet)
-docs/architecture/   C4 model
+docs/architecture/   modelo C4
 _requests/           users.rest (REST Client)
 ```
 
-Build settings and package versions are central (`Directory.Build.props`,
-`Directory.Packages.props`). Warnings, code style violations and vulnerable packages fail the build.
-Run `dotnet format CqrsApiExample.slnx` before committing.
+As configurações de build e as versões de pacotes são centralizadas (`Directory.Build.props`,
+`Directory.Packages.props`). Avisos, violações de estilo de código e pacotes vulneráveis quebram o
+build. Rode `dotnet format CqrsApiExample.slnx` antes de commitar.
 
-## License
+## Licença
 
 [MIT](LICENSE)
