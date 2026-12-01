@@ -27,7 +27,7 @@ public interface IFailureResult<TSelf> where TSelf : IFailureResult<TSelf>
 /// </summary>
 /// <remarks>
 ///     Os handlers raramente chamam <see cref="Success"/> ou <see cref="Failure"/> diretamente: as
-///     conversões implícitas permitem escrever <c>return dto;</c>, <c>return Errors.Users.NotFound;</c> ou
+///     conversões implícitas permitem escrever <c>return dto;</c>, <c>return Errors.Users.UserNotFound;</c> ou
 ///     <c>return errors;</c>. Quem chama consome o resultado com <see cref="Match{TResult}"/>, que obriga
 ///     a tratar os dois desfechos.
 /// </remarks>

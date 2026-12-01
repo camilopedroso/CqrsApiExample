@@ -29,7 +29,7 @@
 
 ### 1.1 Documento OpenAPI: todos os endpoints com suas respostas possíveis
 #   200, descreve GET/POST /api/Users e GET /api/Users/{id}, incluindo os
-#   status de erro que cada um pode devolver (400, 404, 409, 500).
+#   status de erro que cada um pode devolver (400, 401, 403, 404, 409, 429, 500).
 #   Swagger UI (abra no navegador): http://localhost:5235/swagger
 #   Os dois só existem no ambiente Development.
 GET {{baseUrl}}/openapi/v1.json
@@ -346,7 +346,7 @@ Authorization: Bearer not.a.token
 #        email="race-$RANDOM$RANDOM@example.com"; for i in $(seq 10); do \
 #          curl -s -o /dev/null -w '%{http_code} ' -X POST http://localhost:5235/api/users \
 #          -H 'Content-Type: application/json' \
-#          -d "{\"name\":\"Race\",\"surname\":\"Test\",\"email\":\"$email\"}" & done; wait; echo
+#          -d "{\"name\":\"Race\",\"surname\":\"Test\",\"email\":\"$email\",\"password\":\"correct horse battery staple\"}" & done; wait; echo
 #      A checagem no código não impede duas requisições que chegam juntas; o
 #      índice único no banco impede, e a API transforma isso num 409.
 #      Só um usuário é gravado e só um email de boas-vindas é enviado.
@@ -363,8 +363,8 @@ Authorization: Bearer not.a.token
 #      da alteração, e depois tratado em segundo plano. Acompanhe no VS Code
 #      (conexão "CqrsApiExample" do SQLTools) depois de rodar 3.1:
 #        SELECT Type, Attempts, OccurredAt, ProcessedAt, Error
-#        FROM OutboxMessages ORDER BY OccurredAt DESC;
-#        SELECT * FROM OutboxMessageConsumers;   -- qual handler concluiu qual mensagem
+#        FROM [Messaging].[OutboxMessages] ORDER BY OccurredAt DESC;
+#        SELECT * FROM [Messaging].[OutboxMessageConsumers];   -- qual handler concluiu qual mensagem
 #      Um handler que falha é tentado de novo com backoff (5 s, 10 s, ... até 10 min,
 #      10 tentativas); depois disso a linha guarda o seu Error para diagnóstico. Os handlers
 #      que já deram certo nunca rodam de novo para a mesma mensagem.

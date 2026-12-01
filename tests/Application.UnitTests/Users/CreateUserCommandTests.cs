@@ -46,7 +46,7 @@ public class CreateUserCommandTests
         result.Value.Name.Should().Be(_command.Name);
         result.Value.Surname.Should().Be(_command.Surname);
         result.Value.Email.Should().Be(_command.Email);
-        // O evento viaja com o agregado; a unit of work o publica depois de salvar.
+        // O evento viaja com o agregado; a unit of work o grava no outbox ao salvar, e o OutboxProcessor o entrega depois.
         _userRepository.Verify(x => x.Add(It.Is<User>(u => u.Id == result.Value.Id
                                                         && u.GetDomainEvents().OfType<UserCreatedDomainEvent>().Any())),
                                Times.Once);
