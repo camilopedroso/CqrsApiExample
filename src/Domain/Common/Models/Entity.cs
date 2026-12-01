@@ -1,8 +1,8 @@
 namespace CqrsApiExample.Domain.Common.Models;
 
 /// <summary>
-///     Base class for entities: two entities are equal when they have the same
-///     type and the same identity, regardless of the state of their properties.
+///     Classe base das entidades: duas entidades são iguais quando têm o mesmo tipo e
+///     a mesma identidade, qualquer que seja o estado das suas propriedades.
 /// </summary>
 public abstract class Entity : IEquatable<Entity>
 {
@@ -13,13 +13,13 @@ public abstract class Entity : IEquatable<Entity>
 
     public Guid Id { get; private init; }
 
-    // Audit fields are filled by the persistence layer, never by the domain.
+    // Os campos de auditoria são preenchidos pela camada de persistência, nunca pelo domínio.
     public DateTime CreatedAt { get; private set; }
     public DateTime? ModifiedAt { get; private set; }
 
-    // Who made the change: the id of the authenticated user, or null when nobody was signed in
-    // (a self-registration, the development seed, a background job). Just an id, with no
-    // foreign key: an audit record must survive whatever happens to the user it names.
+    // Quem fez a mudança: o id do usuário autenticado, ou null quando ninguém estava logado
+    // (um auto-cadastro, o seed de desenvolvimento, um job em background). Só um id, sem
+    // foreign key: um registro de auditoria precisa sobreviver ao que acontecer com o usuário que ele cita.
     public Guid? CreatedBy { get; private set; }
     public Guid? ModifiedBy { get; private set; }
 

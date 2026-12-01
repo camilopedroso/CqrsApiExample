@@ -4,8 +4,8 @@ namespace CqrsApiExample.Domain.Common.DomainErrors;
 
 public static partial class Errors
 {
-    // Paging limits are an API concern rather than a domain rule, but every error code the API
-    // returns lives in Errors, so clients find them all in one place.
+    // Os limites de paginação são uma questão da API, não uma regra de domínio, mas todo código
+    // de erro que a API devolve fica em Errors, para que os clientes encontrem todos num só lugar.
     public static class Paging
     {
         public static Error InvalidPage => Error.Validation(code: "Paging.InvalidPage",

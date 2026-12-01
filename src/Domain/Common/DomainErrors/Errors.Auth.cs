@@ -7,23 +7,23 @@ public static partial class Errors
 {
     public static class Auth
     {
-        // One error for "no such email" and "wrong password": telling them apart would let
-        // anyone find out which emails have an account.
+        // Um único erro para "email inexistente" e "senha errada": diferenciá-los deixaria
+        // qualquer pessoa descobrir quais emails têm conta.
         public static Error InvalidCredentials => Error.Unauthorized(code: "Auth.InvalidCredentials",
                                                                      description: "Email or password is incorrect.");
 
-        // Returned by the authorization decorator. The HTTP pipeline already rejects anonymous
-        // calls (Request.Unauthorized), so this one only shows up for callers that bypass it.
+        // Devolvido pelo decorator de autorização. O pipeline HTTP já recusa chamadas anônimas
+        // (Request.Unauthorized), então este só aparece para quem chama sem passar por ele.
         public static Error NotAuthenticated => Error.Unauthorized(code: "Auth.NotAuthenticated",
                                                                    description: "This request requires an authenticated user.");
 
-        // The caller is known but the request is about data it may not see. Deliberately the
-        // same whether that data exists or not, so a 403 never confirms that an id exists.
+        // Quem chama é conhecido, mas o pedido é sobre dados que ele não pode ver. É de propósito
+        // o mesmo erro exista o dado ou não, para que um 403 nunca confirme que um id existe.
         public static Error Forbidden => Error.Forbidden(code: "Auth.Forbidden",
                                                          description: "You are not allowed to do this.");
 
-        // Login input checks. They only say a field is missing or too long, never whether
-        // the account exists.
+        // Checagens da entrada do login. Só dizem que um campo falta ou é longo demais, nunca
+        // se a conta existe.
         public static Error InvalidEmail => Error.Validation(code: "Auth.InvalidEmail",
                                                              description: $"Email is required and must have at most {User.EmailMaxLength} characters.",
                                                              field: "Email");

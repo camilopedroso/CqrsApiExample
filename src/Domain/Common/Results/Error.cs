@@ -8,17 +8,17 @@ public enum ErrorType
     Conflict,
     NotFound,
 
-    /// <summary>The caller could not be identified (no valid token, wrong credentials): 401.</summary>
+    /// <summary>Não foi possível identificar quem chama (sem token válido, credenciais erradas): 401.</summary>
     Unauthorized,
 
-    /// <summary>The caller is known but may not do this: 403.</summary>
+    /// <summary>Quem chama é conhecido, mas não pode fazer isto: 403.</summary>
     Forbidden
 }
 
-/// <param name="Code">Stable identifier in the <c>Area.Name</c> form, e.g. <c>User.InvalidEmail</c>.</param>
-/// <param name="Description">Human-readable message.</param>
-/// <param name="Type">Kind of failure; the API maps it to a status code.</param>
-/// <param name="Field">Input field the error refers to, when there is one (validation errors).</param>
+/// <param name="Code">Identificador estável no formato <c>Area.Name</c>, por exemplo <c>User.InvalidEmail</c>.</param>
+/// <param name="Description">Mensagem legível por pessoas.</param>
+/// <param name="Type">Tipo de falha; a API o converte num status code.</param>
+/// <param name="Field">Campo de entrada a que o erro se refere, quando há um (erros de validação).</param>
 public sealed record Error(string Code, string Description, ErrorType Type, string? Field = null)
 {
     public static Error Failure(string code, string description) =>

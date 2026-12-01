@@ -1,7 +1,7 @@
 namespace CqrsApiExample.Domain.Common.Models;
 
 /// <summary>
-///     Something meaningful that happened in the domain. Raised by aggregates
-///     and published by the persistence layer after the changes are saved.
+///     Algo significativo que aconteceu no domínio. Levantado pelos agregados e
+///     publicado pela camada de persistência depois que as mudanças são salvas.
 /// </summary>
 public interface IDomainEvent;

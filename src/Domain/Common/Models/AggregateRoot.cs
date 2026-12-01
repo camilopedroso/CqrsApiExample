@@ -1,39 +1,38 @@
 namespace CqrsApiExample.Domain.Common.Models;
 
 /// <summary>
-///     Entry point of a consistency boundary. Only aggregate roots are loaded
-///     and saved by repositories, and only they raise domain events.
+///     Ponto de entrada de uma fronteira de consistência. Só as raízes de agregado são
+///     carregadas e salvas pelos repositórios, e só elas levantam eventos de domínio.
 /// </summary>
 /// <remarks>
-///     Raising an event only records it in memory, in the aggregate. The domain
-///     never publishes anything: when the command handler commits, the unit of work
-///     (EF Core or ADO.NET) reads the pending events, writes them to the outbox in the
-///     same transaction as the aggregate's changes and clears them. The outbox background
-///     service delivers them to their handlers afterwards.
+///     Levantar um evento só o registra em memória, no agregado. O domínio nunca publica
+///     nada: quando o command handler faz o commit, a unit of work (EF Core ou ADO.NET) lê
+///     os eventos pendentes, grava-os no outbox na mesma transação das mudanças do agregado
+///     e os limpa. Depois, o background service do outbox os entrega aos seus handlers.
 /// </remarks>
 public abstract class AggregateRoot : Entity
 {
-    // Events raised since the aggregate was created or loaded, in the order they happened.
-    // Not persisted as part of the aggregate: they only travel to the outbox.
+    // Eventos levantados desde que o agregado foi criado ou carregado, na ordem em que aconteceram.
+    // Não são persistidos como parte do agregado: só viajam até o outbox.
     private readonly List<IDomainEvent> _domainEvents = [];
 
-    // Methods rather than a property, so EF Core never tries to map them.
+    // Métodos em vez de uma propriedade, para que o EF Core nunca tente mapeá-los.
 
     /// <summary>
-    ///     The events raised and not yet written to the outbox. Returns a copy, so
-    ///     callers can't change the aggregate's list.
+    ///     Os eventos levantados e ainda não gravados no outbox. Devolve uma cópia, para que
+    ///     quem chama não possa alterar a lista do agregado.
     /// </summary>
     public IReadOnlyList<IDomainEvent> GetDomainEvents() => [.. _domainEvents];
 
     /// <summary>
-    ///     Called by the unit of work once the events are in the outbox, so a later
-    ///     save of the same aggregate doesn't write them again.
+    ///     Chamado pela unit of work quando os eventos já estão no outbox, para que um
+    ///     save posterior do mesmo agregado não os grave de novo.
     /// </summary>
     public void ClearDomainEvents() => _domainEvents.Clear();
 
     /// <summary>
-    ///     Records that something happened to this aggregate. Protected: only the
-    ///     aggregate itself decides which events it raises (see <c>User.Create</c>).
+    ///     Registra que algo aconteceu com este agregado. Protegido: só o próprio agregado
+    ///     decide quais eventos levanta (veja <c>User.Create</c>).
     /// </summary>
     protected void RaiseDomainEvent(IDomainEvent domainEvent) => _domainEvents.Add(domainEvent);
 }

@@ -1,40 +1,40 @@
 namespace CqrsApiExample.Domain.Common.Results;
 
 /// <summary>
-///     Lets generic code (e.g. the handler decorators) inspect a result and build
-///     a failed one without knowing the concrete value type.
+///     Permite que código genérico (por exemplo, os decorators dos handlers) inspecione um
+///     resultado e crie um resultado de falha sem conhecer o tipo concreto do valor.
 /// </summary>
-/// <typeparam name="TSelf">The implementing type itself (CRTP), so <see cref="Failure"/> can return it.</typeparam>
+/// <typeparam name="TSelf">O próprio tipo que implementa a interface (CRTP), para que <see cref="Failure"/> possa devolvê-lo.</typeparam>
 public interface IFailureResult<TSelf> where TSelf : IFailureResult<TSelf>
 {
-    /// <summary>True when the result holds errors instead of a value.</summary>
+    /// <summary>True quando o resultado contém erros em vez de um valor.</summary>
     bool IsError { get; }
 
-    /// <summary>The errors of a failed result; empty on success.</summary>
+    /// <summary>Os erros de um resultado de falha; vazio em caso de sucesso.</summary>
     IReadOnlyList<Error> Errors { get; }
 
     /// <summary>
-    ///     Builds a failed result. Static abstract, so <c>ValidationDecorator</c> and
-    ///     <c>AuthorizationDecorator</c> can call <c>TResponse.Failure(errors)</c> on a generic type
-    ///     without reflection or <c>dynamic</c>.
+    ///     Cria um resultado de falha. É static abstract para que <c>ValidationDecorator</c> e
+    ///     <c>AuthorizationDecorator</c> possam chamar <c>TResponse.Failure(errors)</c> num tipo
+    ///     genérico sem reflection nem <c>dynamic</c>.
     /// </summary>
     static abstract TSelf Failure(IReadOnlyList<Error> errors);
 }
 
 /// <summary>
-///     Either a value or a non-empty list of errors. Expected failures are
-///     returned as errors; exceptions are reserved for unexpected ones.
+///     Ou um valor, ou uma lista não vazia de erros. Falhas esperadas são devolvidas
+///     como erros; exceções ficam reservadas para as inesperadas.
 /// </summary>
 /// <remarks>
-///     Handlers rarely call <see cref="Success"/> or <see cref="Failure"/> directly: the implicit
-///     conversions let them write <c>return dto;</c>, <c>return Errors.Users.NotFound;</c> or
-///     <c>return errors;</c>. Callers consume it with <see cref="Match{TResult}"/>, which forces
-///     both outcomes to be handled.
+///     Os handlers raramente chamam <see cref="Success"/> ou <see cref="Failure"/> diretamente: as
+///     conversões implícitas permitem escrever <c>return dto;</c>, <c>return Errors.Users.NotFound;</c> ou
+///     <c>return errors;</c>. Quem chama consome o resultado com <see cref="Match{TResult}"/>, que obriga
+///     a tratar os dois desfechos.
 /// </remarks>
-/// <typeparam name="TValue">The type of the value on success.</typeparam>
+/// <typeparam name="TValue">O tipo do valor em caso de sucesso.</typeparam>
 public sealed class Result<TValue> : IFailureResult<Result<TValue>>
 {
-    // Default (null for reference types) on a failed result; only read through Value or Match.
+    // Default (null para tipos por referência) num resultado de falha; só é lido por Value ou Match.
     private readonly TValue? _value;
 
     private Result(TValue value)
@@ -45,7 +45,7 @@ public sealed class Result<TValue> : IFailureResult<Result<TValue>>
 
     private Result(IReadOnlyList<Error> errors)
     {
-        // An empty list would make IsError false on a result that has no value.
+        // Uma lista vazia deixaria IsError false num resultado que não tem valor.
         if (errors.Count == 0)
         {
             throw new ArgumentException("A failed result needs at least one error.", nameof(errors));
@@ -55,45 +55,45 @@ public sealed class Result<TValue> : IFailureResult<Result<TValue>>
     }
 
     /// <summary>
-    ///     True when the result holds errors instead of a value.
+    ///     True quando o resultado contém erros em vez de um valor.
     /// </summary>
     public bool IsError => Errors.Count > 0;
 
     /// <summary>
-    ///     The errors of a failed result (at least one); empty on success.
+    ///     Os erros de um resultado de falha (pelo menos um); vazio em caso de sucesso.
     /// </summary>
     public IReadOnlyList<Error> Errors { get; }
 
     /// <summary>
-    ///     The value of a successful result.
+    ///     O valor de um resultado de sucesso.
     /// </summary>
     /// <exception cref="InvalidOperationException">
-    ///     The result failed: check <see cref="IsError"/> first, or use <see cref="Match{TResult}"/>.
+    ///     O resultado falhou: confira <see cref="IsError"/> antes, ou use <see cref="Match{TResult}"/>.
     /// </exception>
     public TValue Value => IsError
         ? throw new InvalidOperationException("A failed result has no value. Check IsError first.")
         : _value!;
 
     /// <summary>
-    ///     A successful result holding <paramref name="value"/>.
+    ///     Um resultado de sucesso contendo <paramref name="value"/>.
     /// </summary>
     public static Result<TValue> Success(TValue value) => new(value);
 
     /// <summary>
-    ///     A failed result holding <paramref name="errors"/>, which must not be empty.
+    ///     Um resultado de falha contendo <paramref name="errors"/>, que não pode ser vazio.
     /// </summary>
     /// <exception cref="ArgumentException">
-    ///     <paramref name="errors"/> is empty.
+    ///     <paramref name="errors"/> está vazio.
     /// </exception>
     public static Result<TValue> Failure(IReadOnlyList<Error> errors) => new(errors);
 
     /// <summary>
-    ///     Turns the result into a <typeparamref name="TResult"/> by calling exactly one of the
-    ///     functions: <paramref name="onValue"/> on success, <paramref name="onError"/> on failure.
-    ///     Unlike reading <see cref="Value"/>, it can't forget the failure case.
+    ///     Transforma o resultado num <typeparamref name="TResult"/> chamando exatamente uma das
+    ///     funções: <paramref name="onValue"/> em caso de sucesso, <paramref name="onError"/> em caso de falha.
+    ///     Ao contrário de ler <see cref="Value"/>, não tem como esquecer o caso de falha.
     /// </summary>
     /// <example>
-    ///     In a controller: <c>return result.Match(dto => Ok(dto.ToResponse()), errors => Problem(errors));</c>
+    ///     Num controller: <c>return result.Match(dto => Ok(dto.ToResponse()), errors => Problem(errors));</c>
     /// </example>
     public TResult Match<TResult>(Func<TValue, TResult> onValue,
                                   Func<IReadOnlyList<Error>, TResult> onError)
@@ -102,18 +102,18 @@ public sealed class Result<TValue> : IFailureResult<Result<TValue>>
     }
 
     /// <summary>
-    ///     Lets a handler <c>return value;</c> for a successful result.
+    ///     Permite que um handler faça <c>return value;</c> para um resultado de sucesso.
     /// </summary>
     public static implicit operator Result<TValue>(TValue value) => new(value);
 
     /// <summary>
-    ///     Lets a handler <c>return error;</c> for a result with a single error.
+    ///     Permite que um handler faça <c>return error;</c> para um resultado com um único erro.
     /// </summary>
     public static implicit operator Result<TValue>(Error error) => new([error]);
 
     /// <summary>
-    ///     Lets a handler <c>return errors;</c> for a result with several errors
-    ///     (the list must not be empty).
+    ///     Permite que um handler faça <c>return errors;</c> para um resultado com vários erros
+    ///     (a lista não pode ser vazia).
     /// </summary>
     public static implicit operator Result<TValue>(List<Error> errors) => new(errors);
 }

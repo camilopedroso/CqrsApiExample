@@ -1,15 +1,15 @@
 namespace CqrsApiExample.Domain.UserAggregate;
 
-/// <summary>What a user may do beyond its own data.</summary>
+/// <summary>O que um usuário pode fazer além dos próprios dados.</summary>
 /// <remarks>
-///     Stored by name (<c>Member</c>, <c>Admin</c>), and sent by name in the access token's
-///     <c>role</c> claim, so renaming a value breaks stored rows and issued tokens.
+///     Gravado pelo nome (<c>Member</c>, <c>Admin</c>) e enviado pelo nome na claim <c>role</c>
+///     do access token, então renomear um valor quebra as linhas gravadas e os tokens emitidos.
 /// </remarks>
 public enum UserRole
 {
-    /// <summary>Every registered user: reads and changes only its own data.</summary>
+    /// <summary>Todo usuário cadastrado: lê e altera só os próprios dados.</summary>
     Member,
 
-    /// <summary>Can read every user's data.</summary>
+    /// <summary>Pode ler os dados de todos os usuários.</summary>
     Admin
 }
