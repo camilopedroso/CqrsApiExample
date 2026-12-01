@@ -53,7 +53,7 @@ public class DependencyInjectionTests
         var act = () => scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Model;
 
         // Assert
-        act.Should().Throw<InvalidOperationException>().WithMessage("Connection string 'Database' not found.");
+        act.Should().Throw<InvalidOperationException>().WithMessage("Connection string 'Database' não encontrada.");
     }
 
     [Theory]
@@ -128,7 +128,7 @@ public class DependencyInjectionTests
 
         // Assert
         act.Should().Throw<InvalidOperationException>()
-           .WithMessage("'Dapper' is not a valid Persistence:Provider. Use one of: EfCore, Ado.");
+           .WithMessage("'Dapper' não é um Persistence:Provider válido. Use um destes: EfCore, Ado.");
     }
 
     private static ServiceProvider BuildProvider(string? persistenceProvider)

@@ -89,7 +89,7 @@ Authorization: Bearer {{login.response.body.accessToken}}
 #     saved with the user in one transaction and a background worker sends it
 #     about 2 s later (retried if the email service fails; see 8.4).
 #     The email sender is a stand-in that only logs it, so look for
-#     `Email "Boas-vindas!" sent` in the API output (docker compose logs api).
+#     `Email "Boas-vindas!" enviado` in the API output (docker compose logs api).
 # @name createUser
 POST {{api}}/users
 Content-Type: application/json

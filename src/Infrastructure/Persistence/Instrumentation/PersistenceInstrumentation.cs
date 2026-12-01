@@ -6,13 +6,13 @@ using Microsoft.Extensions.Options;
 namespace CqrsApiExample.Infrastructure.Persistence.Instrumentation;
 
 /// <summary>
-///     Times every persistence call, whichever provider serves it, so EF Core and
-///     ADO.NET are measured the same way. Each call is logged
-///     (<c>Persistence Ado UserQueries.GetPage succeeded in 1.234 ms</c>) and
-///     recorded in the <see cref="DurationInstrumentName"/> histogram of the
-///     <see cref="MeterName"/> meter, tagged with provider, operation and outcome
-///     (watch it live with <c>dotnet-counters monitor -n CqrsApiExample.Api --counters CqrsApiExample.Persistence</c>).
-///     Exceptions are not logged here: the global exception handler does that once.
+///     Mede o tempo de cada chamada de persistência, qualquer que seja o provider que a atende,
+///     para o EF Core e o ADO.NET serem medidos do mesmo jeito. Cada chamada é logada
+///     (<c>Persistência Ado UserQueries.GetPage succeeded em 1.234 ms</c>) e
+///     registrada no histograma <see cref="DurationInstrumentName"/> do meter
+///     <see cref="MeterName"/>, com as tags provider, operation e outcome
+///     (acompanhe ao vivo com <c>dotnet-counters monitor -n CqrsApiExample.Api --counters CqrsApiExample.Persistence</c>).
+///     As exceções não são logadas aqui: o handler global de exceções faz isso uma vez.
 /// </summary>
 internal sealed class PersistenceInstrumentation(IOptions<PersistenceOptions> options,
                                                  ILogger<PersistenceInstrumentation> logger)
@@ -25,7 +25,7 @@ internal sealed class PersistenceInstrumentation(IOptions<PersistenceOptions> op
     private static readonly Histogram<double> Duration =
         Meter.CreateHistogram<double>(DurationInstrumentName,
                                       unit: "ms",
-                                      description: "Duration of persistence operations, by provider.");
+                                      description: "Duração das operações de persistência, por provider.");
 
     private readonly string _provider = options.Value.Provider.ToString();
 
@@ -81,7 +81,7 @@ internal sealed class PersistenceInstrumentation(IOptions<PersistenceOptions> op
                         new KeyValuePair<string, object?>("operation", operation),
                         new KeyValuePair<string, object?>("outcome", outcome));
 
-        logger.LogInformation("Persistence {Provider} {Operation} {Outcome} in {ElapsedMs:0.000} ms",
+        logger.LogInformation("Persistência {Provider} {Operation} {Outcome} em {ElapsedMs:0.000} ms",
                               _provider,
                               operation,
                               outcome,

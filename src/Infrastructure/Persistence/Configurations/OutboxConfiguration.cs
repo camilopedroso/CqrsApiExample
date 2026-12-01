@@ -10,7 +10,7 @@ internal sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outb
     {
         builder.ToTable("OutboxMessages", Schemas.Messaging);
 
-        // Guid v7 key: non-clustered, rows clustered by time (see UserConfiguration).
+        // Chave Guid v7: não clusterizada, linhas clusterizadas pelo tempo (veja UserConfiguration).
         builder.HasKey(message => message.Id).IsClustered(false);
         builder.Property(message => message.Id).ValueGeneratedNever();
         builder.HasIndex(message => message.OccurredAt).IsClustered();
@@ -18,7 +18,7 @@ internal sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outb
         builder.Property(message => message.Type).HasMaxLength(256).IsRequired();
         builder.Property(message => message.Content).IsRequired();
 
-        // Keeps the polling query cheap: only messages still pending are indexed.
+        // Mantém barata a consulta do polling: só as mensagens ainda pendentes entram no índice.
         builder.HasIndex(message => message.NextAttemptAt)
                .HasFilter("[ProcessedAt] IS NULL")
                .HasDatabaseName("IX_OutboxMessages_Pending");

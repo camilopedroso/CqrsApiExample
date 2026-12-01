@@ -7,13 +7,13 @@ using Microsoft.EntityFrameworkCore;
 namespace CqrsApiExample.Infrastructure.Persistence.Queries;
 
 /// <summary>
-///     Projects straight to <see cref="UserDto"/>: only the needed columns
-///     are selected and nothing is tracked by the change tracker.
+///     Projeta direto para <see cref="UserDto"/>: só as colunas necessárias
+///     são selecionadas, e nada é rastreado pelo change tracker.
 /// </summary>
 internal sealed class UserQueries(ApplicationDbContext context) : IUserQueries
 {
-    // Two round trips (COUNT, then the page). Id breaks ties between users created in the same
-    // instant, so a user never shows up on two pages or on none.
+    // Duas idas e voltas (COUNT e depois a página). O Id desempata usuários criados no mesmo
+    // instante, para um usuário nunca aparecer em duas páginas nem em nenhuma.
     public async Task<PagedResult<UserDto>> GetPageAsync(int page, int pageSize, CancellationToken cancellationToken)
     {
         int totalCount = await context.Users.CountAsync(cancellationToken);
@@ -43,7 +43,7 @@ internal sealed class UserQueries(ApplicationDbContext context) : IUserQueries
                       .SingleOrDefaultAsync(cancellationToken);
     }
 
-    // Uses the unique index on Email; selects only the columns the login needs.
+    // Usa o índice único de Email; seleciona só as colunas de que o login precisa.
     public Task<UserCredentialsDto?> GetCredentialsByEmailAsync(string email, CancellationToken cancellationToken)
     {
         return context.Users

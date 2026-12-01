@@ -1,17 +1,17 @@
 namespace CqrsApiExample.Infrastructure.Persistence;
 
 /// <summary>
-///     Database schemas. Every table names its schema in its configuration
-///     (<c>ToTable(name, schema)</c>); nothing goes to <c>dbo</c>, which only keeps
-///     EF's <c>__EFMigrationsHistory</c>. Raw SQL must qualify table names with
-///     these schemas, because an interpolated value in <c>FromSql</c> becomes a
-///     parameter, not an identifier.
+///     Os schemas do banco. Toda tabela diz o seu schema na própria configuração
+///     (<c>ToTable(name, schema)</c>); nada vai para o <c>dbo</c>, que só guarda o
+///     <c>__EFMigrationsHistory</c> do EF. SQL escrito à mão precisa qualificar as tabelas
+///     com estes schemas, porque um valor interpolado no <c>FromSql</c> vira um
+///     parâmetro, não um identificador.
 /// </summary>
 internal static class Schemas
 {
-    /// <summary>User accounts: the users domain.</summary>
+    /// <summary>Contas de usuário: o domínio de usuários.</summary>
     public const string Accounts = "Accounts";
 
-    /// <summary>Messaging infrastructure shared by every area (transactional outbox).</summary>
+    /// <summary>Infraestrutura de mensageria compartilhada por todas as áreas (outbox transacional).</summary>
     public const string Messaging = "Messaging";
 }

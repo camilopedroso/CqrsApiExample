@@ -6,16 +6,17 @@ namespace CqrsApiExample.Infrastructure.Persistence.Configurations;
 
 internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
 {
-    // Longest role name with room to spare; the ADO.NET provider sizes its parameter with it.
+    // O maior nome de papel, com folga; o provider ADO.NET usa este tamanho no parâmetro.
     internal const int RoleMaxLength = 20;
 
     public void Configure(EntityTypeBuilder<User> builder)
     {
         builder.ToTable("Users", Schemas.Accounts);
 
-        // Ids are Guid v7, time-ordered in .NET but not in SQL Server, which sorts uniqueidentifier
-        // by its last bytes. A clustered key on them would split pages on every insert, so the key
-        // is non-clustered and rows are clustered by creation time (also the list order).
+        // Os ids são Guid v7, ordenados pelo tempo no .NET mas não no SQL Server, que ordena
+        // uniqueidentifier pelos últimos bytes. Uma chave clusterizada neles dividiria páginas a cada
+        // insert, então a chave é não clusterizada e as linhas são clusterizadas pela data de criação
+        // (que também é a ordem da listagem).
         builder.HasKey(u => u.Id).IsClustered(false);
         builder.Property(u => u.Id).ValueGeneratedNever();
         builder.HasIndex(u => u.CreatedAt).IsClustered();
@@ -34,13 +35,13 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
 
         builder.HasIndex(u => u.Email).IsUnique();
 
-        // The hasher's self-describing string, never the password itself.
+        // A string autodescritiva do hasher, nunca a própria senha.
         builder.Property(u => u.PasswordHash)
                .HasMaxLength(User.PasswordHashMaxLength)
                .IsRequired();
 
-        // Stored by name ("Member", "Admin"), not by number, so the table reads on its own and
-        // reordering the enum can't silently change anyone's role.
+        // Gravado pelo nome ("Member", "Admin"), não pelo número, para a tabela ser legível sozinha e
+        // reordenar o enum não mudar em silêncio o papel de ninguém.
         builder.Property(u => u.Role)
                .HasConversion<string>()
                .HasMaxLength(RoleMaxLength)

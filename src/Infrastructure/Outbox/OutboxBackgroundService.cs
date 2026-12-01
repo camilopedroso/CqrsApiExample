@@ -5,7 +5,7 @@ using Microsoft.Extensions.Options;
 
 namespace CqrsApiExample.Infrastructure.Outbox;
 
-/// <summary>Runs <see cref="OutboxProcessor"/> in a loop for as long as the application runs.</summary>
+/// <summary>Roda o <see cref="OutboxProcessor"/> em loop enquanto a aplicação estiver rodando.</summary>
 internal sealed class OutboxBackgroundService(IServiceScopeFactory scopeFactory,
                                               IOptions<OutboxOptions> options,
                                               TimeProvider timeProvider,
@@ -30,11 +30,11 @@ internal sealed class OutboxBackgroundService(IServiceScopeFactory scopeFactory,
             }
             catch (Exception ex)
             {
-                // E.g. the database is down. Keep the loop alive and try again later.
-                logger.LogError(ex, "Outbox processing failed; trying again in {PollingInterval}", outboxOptions.PollingInterval);
+                // Por exemplo, o banco está fora. Mantém o loop vivo e tenta de novo mais tarde.
+                logger.LogError(ex, "O processamento do outbox falhou; nova tentativa em {PollingInterval}", outboxOptions.PollingInterval);
             }
 
-            // A full batch means more messages may be waiting, so go again right away.
+            // Um lote cheio indica que pode haver mais mensagens esperando, então roda de novo na hora.
             if (claimed < outboxOptions.BatchSize)
             {
                 try

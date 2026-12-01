@@ -133,7 +133,7 @@ public sealed class OutboxProcessorTests(SqlServerFixture sqlServer) : IAsyncLif
         message.ProcessedAt.Should().BeNull();
         message.Error.Should().Contain("SMTP is down");
         _logger.Collector.LatestRecord.Level.Should().Be(LogLevel.Error);
-        _logger.Collector.LatestRecord.Message.Should().Contain("will not be retried");
+        _logger.Collector.LatestRecord.Message.Should().Contain("não será tentada de novo");
     }
 
     [Fact]

@@ -10,8 +10,8 @@ namespace CqrsApiExample.Infrastructure.Data;
 public static class DbInitializer
 {
     /// <summary>
-    ///     The seed user's password, so a fresh development database has someone to log in as
-    ///     (<c>jane.doe@example.com</c>, an administrator). Development only: nothing is seeded anywhere else.
+    ///     A senha do usuário do seed, para um banco de desenvolvimento novo ter alguém com quem fazer login
+    ///     (<c>jane.doe@example.com</c>, uma administradora). Só em Development: nenhum outro ambiente recebe seed.
     /// </summary>
     public const string SeedUserPassword = "JaneDoe.Dev.2026";
 
@@ -19,15 +19,15 @@ public static class DbInitializer
     private const string MigrationsConnectionStringName = "Migrations";
 
     /// <summary>
-    ///     Applies pending migrations, creates the API's least-privilege login and seeds the database.
-    ///     Meant for local development; in other environments apply migrations as a deployment step
-    ///     (e.g. with a migration bundle) and create the login once.
+    ///     Aplica as migrations pendentes, cria o login de privilégio mínimo da API e faz o seed do banco.
+    ///     Feito para o desenvolvimento local; nos outros ambientes, aplique as migrations como um passo
+    ///     do deploy (por exemplo, com um migration bundle) e crie o login uma vez.
     /// </summary>
     /// <remarks>
-    ///     Everything here runs over <c>ConnectionStrings:Migrations</c> (the <c>sa</c> login in
-    ///     Development), falling back to <c>ConnectionStrings:Database</c> when there is none. The API
-    ///     itself uses <c>Database</c>, whose login may only read and write rows: it couldn't create
-    ///     tables, roles or logins.
+    ///     Tudo aqui roda pela <c>ConnectionStrings:Migrations</c> (o login <c>sa</c> em
+    ///     Development), e cai para a <c>ConnectionStrings:Database</c> quando ela não existe. A própria
+    ///     API usa a <c>Database</c>, cujo login só pode ler e gravar linhas: ele não conseguiria criar
+    ///     tabelas, papéis ou logins.
     /// </remarks>
     public static async Task InitialiseDatabaseAsync(this IServiceProvider services,
                                                      CancellationToken cancellationToken = default)
@@ -38,11 +38,11 @@ public static class DbInitializer
         var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
 
         string applicationConnectionString = configuration.GetConnectionString(DatabaseConnectionStringName)
-                                             ?? throw new InvalidOperationException($"Connection string '{DatabaseConnectionStringName}' not found.");
+                                             ?? throw new InvalidOperationException($"Connection string '{DatabaseConnectionStringName}' não encontrada.");
         string migrationsConnectionString = configuration.GetConnectionString(MigrationsConnectionStringName)
                                             ?? applicationConnectionString;
 
-        // This context only: the rest of the app keeps the least-privilege connection.
+        // Só este contexto: o resto da aplicação continua com a conexão de privilégio mínimo.
         context.Database.SetConnectionString(migrationsConnectionString);
 
         await context.Database.MigrateAsync(cancellationToken);
@@ -63,7 +63,7 @@ public static class DbInitializer
 
         User jane = User.Create("Jane", "Doe", "jane.doe@example.com", passwordHash).Value;
 
-        // The seed user is the administrator, so a fresh database has someone who can list users.
+        // A usuária do seed é a administradora, para um banco novo ter alguém que possa listar usuários.
         jane.GrantAdmin();
 
         context.Users.Add(jane);

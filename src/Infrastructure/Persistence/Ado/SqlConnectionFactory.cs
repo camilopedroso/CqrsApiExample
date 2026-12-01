@@ -3,9 +3,9 @@ using Microsoft.Data.SqlClient;
 namespace CqrsApiExample.Infrastructure.Persistence.Ado;
 
 /// <summary>
-///     Opens SQL Server connections for the ADO.NET provider. Each operation
-///     opens its own connection and disposes it right away; SqlClient's
-///     connection pool makes that cheap.
+///     Abre conexões com o SQL Server para o provider ADO.NET. Cada operação
+///     abre a sua própria conexão e a descarta logo em seguida; o pool de
+///     conexões do SqlClient torna isso barato.
 /// </summary>
 internal sealed class SqlConnectionFactory(string connectionString)
 {

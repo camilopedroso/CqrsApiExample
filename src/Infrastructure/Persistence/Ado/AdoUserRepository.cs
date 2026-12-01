@@ -5,19 +5,19 @@ using Microsoft.Data.SqlClient;
 
 namespace CqrsApiExample.Infrastructure.Persistence.Ado;
 
-/// <summary>ADO.NET version of <c>UserRepository</c>: same contract, hand-written SQL.</summary>
+/// <summary>Versão ADO.NET do <c>UserRepository</c>: o mesmo contrato, com SQL escrito à mão.</summary>
 /// <remarks>
-///     Write side only: it exposes what the commands use and never saves. <see cref="Add"/>
-///     stages the user in the scoped <see cref="AdoChangeSet"/>, and <see cref="AdoUnitOfWork"/>
-///     inserts it (with its outbox rows) when the command handler commits. Used when
-///     <c>Persistence:Provider</c> is <c>Ado</c>; the application receives it wrapped in
+///     Só lado de escrita: expõe o que os comandos usam e nunca salva. O <see cref="Add"/>
+///     guarda o usuário no <see cref="AdoChangeSet"/> do escopo, e a <see cref="AdoUnitOfWork"/>
+///     o insere (com suas linhas do outbox) quando o handler do comando confirma. Usado quando
+///     <c>Persistence:Provider</c> é <c>Ado</c>; a aplicação o recebe envolvido pelo
 ///     <c>UserRepositoryInstrumentationDecorator</c>.
 /// </remarks>
 internal sealed class AdoUserRepository(SqlConnectionFactory connections, AdoChangeSet changes) : IUserRepository
 {
-    // EXISTS stops at the first matching row (found through the unique index on Email), and the
-    // CASE turns the answer into a bit, which SqlClient reads as a bool: one value, no rows to read.
-    // The table is qualified with its schema: tables never live in dbo.
+    // O EXISTS para na primeira linha encontrada (pelo índice único de Email), e o CASE
+    // transforma a resposta num bit, que o SqlClient lê como bool: um valor, nenhuma linha para ler.
+    // A tabela é qualificada com o schema: as tabelas nunca ficam no dbo.
     private const string ExistsByEmailSql =
         $"""
          SELECT CASE WHEN EXISTS (SELECT 1 FROM [{Schemas.Accounts}].[Users] WHERE [Email] = @Email)
@@ -27,23 +27,23 @@ internal sealed class AdoUserRepository(SqlConnectionFactory connections, AdoCha
          """;
 
     /// <summary>
-    ///     The fast duplicate-email check of <c>CreateUserCommandHandler</c>. It doesn't replace the
-    ///     unique index: two concurrent requests can both get <c>false</c>, and the index rejects the second.
+    ///     A checagem rápida de email duplicado do <c>CreateUserCommandHandler</c>. Ela não substitui o
+    ///     índice único: duas requisições concorrentes podem receber <c>false</c>, e o índice rejeita a segunda.
     /// </summary>
     public Task<bool> ExistsByEmailAsync(string email, CancellationToken cancellationToken)
     {
-        // A read changes nothing, so retrying the whole attempt after a transient failure is safe.
-        // AdoRetry mirrors EF Core's EnableRetryOnFailure (3 retries, at most 5 s apart).
+        // Uma leitura não altera nada, então repetir a tentativa inteira depois de uma falha transitória é seguro.
+        // O AdoRetry espelha o EnableRetryOnFailure do EF Core (3 retentativas, no máximo 5 s entre elas).
         return AdoRetry.ExecuteAsync(ExistsOnceAsync, cancellationToken);
 
         async Task<bool> ExistsOnceAsync(CancellationToken token)
         {
-            // Pooled connection, opened for this query and returned to the pool at the end.
+            // Conexão do pool, aberta para esta query e devolvida ao pool no fim.
             await using SqlConnection connection = await connections.OpenAsync(token);
             await using SqlCommand command = new(ExistsByEmailSql, connection);
 
-            // Explicit type and size, matching the column (nvarchar(256)): SqlClient would otherwise
-            // size it by the value, and every email length would compile its own query plan.
+            // Tipo e tamanho explícitos, iguais aos da coluna (nvarchar(256)): senão o SqlClient usaria o
+            // tamanho do valor, e cada tamanho de email compilaria seu próprio plano de execução.
             SqlParameter emailParameter = new("@Email", SqlDbType.NVarChar, User.EmailMaxLength)
             {
                 Value = email
@@ -58,9 +58,9 @@ internal sealed class AdoUserRepository(SqlConnectionFactory connections, AdoCha
     }
 
     /// <summary>
-    ///     Stages a new user; nothing is sent to the database here. The insert happens in
-    ///     <see cref="AdoUnitOfWork.SaveChangesAsync"/>, in the same transaction as the user's
-    ///     domain events (outbox), as <c>UserRepository.Add</c> + <c>UnitOfWork</c> do with EF Core.
+    ///     Guarda um usuário novo; nada é enviado ao banco aqui. O insert acontece em
+    ///     <see cref="AdoUnitOfWork.SaveChangesAsync"/>, na mesma transação dos eventos de domínio
+    ///     do usuário (outbox), como fazem <c>UserRepository.Add</c> + <c>UnitOfWork</c> com o EF Core.
     /// </summary>
     public void Add(User user)
     {

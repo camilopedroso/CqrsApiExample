@@ -11,35 +11,35 @@ using Microsoft.Data.SqlClient;
 
 namespace CqrsApiExample.Infrastructure.Persistence.Ado;
 
-/// <summary>How <see cref="AdoUnitOfWork"/> sends its statements to SQL Server.</summary>
+/// <summary>Como a <see cref="AdoUnitOfWork"/> envia seus comandos ao SQL Server.</summary>
 internal enum AdoWriteMode
 {
     /// <summary>
-    ///     One command holding the transaction and every INSERT: a single round trip,
-    ///     like EF Core's command batching (the default).
+    ///     Um único comando com a transação e todos os INSERTs: uma só ida e volta,
+    ///     como o command batching do EF Core (o padrão).
     /// </summary>
     Batched,
 
     /// <summary>
-    ///     A client-side transaction and one command per INSERT: BEGIN, each INSERT and
-    ///     COMMIT are separate round trips. Kept to measure what batching saves.
+    ///     Uma transação no cliente e um comando por INSERT: o BEGIN, cada INSERT e o
+    ///     COMMIT são idas e voltas separadas. Existe para medir o que o batching economiza.
     /// </summary>
     CommandPerStatement
 }
 
 /// <summary>
-///     ADO.NET version of <c>UnitOfWork</c>. Inserts the aggregates added in this
-///     scope and their domain events (as outbox rows) in one transaction, so the
-///     outbox guarantee is the same as with EF Core: the events exist if and only
-///     if the changes were committed. <see cref="AdoWriteMode"/> decides whether
-///     that takes one round trip or one per statement.
+///     Versão ADO.NET da <c>UnitOfWork</c>. Insere os agregados adicionados neste
+///     escopo e seus eventos de domínio (como linhas do outbox) numa só transação, então a
+///     garantia do outbox é a mesma do EF Core: os eventos existem se, e somente se,
+///     as alterações foram confirmadas. O <see cref="AdoWriteMode"/> decide se
+///     isso leva uma ida e volta ou uma por comando.
 /// </summary>
 /// <remarks>
-///     Used when <c>Persistence:Provider</c> is <c>Ado</c>. Scoped, like the
-///     <see cref="AdoChangeSet"/> it shares with <c>AdoUserRepository</c>: the repository only
-///     adds to the change set, and this class writes it. Only inserts are supported today;
-///     a new aggregate type needs a case in <see cref="Insert(AggregateRoot, string)"/>.
-///     The EF migrations own the schema, so the SQL below must follow them.
+///     Usada quando <c>Persistence:Provider</c> é <c>Ado</c>. Scoped, como o
+///     <see cref="AdoChangeSet"/> que ela compartilha com o <c>AdoUserRepository</c>: o repositório
+///     só adiciona ao change set, e esta classe o grava. Hoje só há suporte a inserts;
+///     um novo tipo de agregado precisa de um caso em <see cref="Insert(AggregateRoot, string)"/>.
+///     As migrations do EF são donas do schema, então o SQL abaixo precisa acompanhá-las.
 /// </remarks>
 internal sealed class AdoUnitOfWork(
     SqlConnectionFactory connections,
@@ -48,7 +48,7 @@ internal sealed class AdoUnitOfWork(
     ICurrentUser currentUser,
     AdoWriteMode mode = AdoWriteMode.Batched) : IUnitOfWork
 {
-    // Exposed so tests can check which mode DI picked (always Batched).
+    // Exposto para os testes conferirem qual modo a DI escolheu (sempre Batched).
     public AdoWriteMode Mode => mode;
 
     public async Task SaveChangesAsync(CancellationToken cancellationToken)
@@ -60,50 +60,50 @@ internal sealed class AdoUnitOfWork(
             return;
         }
 
-        // Read once, so the aggregates and their outbox rows share the same timestamp.
+        // Lido uma vez, para os agregados e suas linhas do outbox terem o mesmo horário.
         DateTime now = timeProvider.GetUtcNow().UtcDateTime;
 
-        // There is no interceptor here: CreatedAt/CreatedBy are set by reflection, the job
-        // AuditableEntityInterceptor does for EF Core. Null "by" when nobody is signed in.
+        // Aqui não há interceptor: CreatedAt/CreatedBy são preenchidos por reflection, o trabalho
+        // que o AuditableEntityInterceptor faz no EF Core. "By" fica nulo quando ninguém está autenticado.
         Guid? userId = currentUser.Id;
         aggregates.ForEach(aggregate => AuditFields.SetCreated(aggregate, now, userId));
 
-        // Same serialization as the EF unit of work: (full type name, JSON).
-        // Built once, outside the retry, so every attempt inserts the same message ids.
+        // A mesma serialização da unit of work do EF: (nome completo do tipo, JSON).
+        // Montadas uma vez, fora da retentativa, para toda tentativa inserir os mesmos ids de mensagem.
         List<IDomainEvent> domainEvents = [.. aggregates.SelectMany(aggregate => aggregate.GetDomainEvents())];
         List<OutboxMessage> outboxMessages = [.. domainEvents.Select(domainEvent => ToOutboxMessage(domainEvent, now))];
 
         try
         {
-            // Retries the whole unit (new connection, new transaction, every INSERT) on
-            // transient failures, never one command inside a transaction that already failed.
+            // Em falhas transitórias, repete a unidade inteira (nova conexão, nova transação, todos os
+            // INSERTs), nunca um comando dentro de uma transação que já falhou.
             await AdoRetry.ExecuteAsync(SaveOnceAsync, cancellationToken);
         }
         catch (SqlException ex) when (SqlServerErrors.IsUniqueViolation(ex))
         {
-            // 2601/2627 (for example a duplicate email): the transaction was rolled back, so
-            // neither the user nor its outbox row exists. Translated into the Application's
-            // exception, as the EF unit of work does; not transient, so never retried.
+            // 2601/2627 (por exemplo, um email duplicado): a transação foi desfeita, então
+            // nem o usuário nem sua linha do outbox existem. Traduzida para a exceção da
+            // Application, como faz a unit of work do EF; não é transitória, então nunca é repetida.
             throw new UniqueConstraintViolationException(ex.Message, ex);
         }
 
-        // Only after a successful commit: if the save failed, the aggregates keep their
-        // events and the change set keeps them, so nothing is lost before the request ends.
-        // (The EF unit of work clears the events before saving.)
+        // Só depois de um commit bem-sucedido: se a gravação falhou, os agregados mantêm seus
+        // eventos e o change set os mantém, então nada se perde antes de a requisição terminar.
+        // (A unit of work do EF limpa os eventos antes de salvar.)
         aggregates.ForEach(aggregate => aggregate.ClearDomainEvents());
         changes.Clear();
 
-        // One attempt: builds the statements, opens a connection and runs them in one transaction.
+        // Uma tentativa: monta os comandos, abre uma conexão e os executa numa transação.
         async Task SaveOnceAsync(CancellationToken token)
         {
-            // Built on every attempt: a SqlParameter can't be added to a second command.
-            // Each statement gets its own parameter prefix (a0_, a1_, m0_...), so they can
-            // share one command in Batched mode.
+            // Montados a cada tentativa: um SqlParameter não pode ser adicionado a um segundo comando.
+            // Cada comando ganha seu próprio prefixo de parâmetro (a0_, a1_, m0_...), para poderem
+            // dividir um único comando no modo Batched.
             List<Statement> aggregateStatements = [.. aggregates.Select(InsertAggregate)];
             List<Statement> outboxStatements = [.. outboxMessages.Select(InsertOutboxMessage)];
             List<Statement> statements = [.. aggregateStatements, .. outboxStatements];
 
-            // Pooled connection, opened per attempt and returned to the pool at the end.
+            // Conexão do pool, aberta a cada tentativa e devolvida ao pool no fim.
             await using SqlConnection connection = await connections.OpenAsync(token);
 
             if (mode == AdoWriteMode.Batched)
@@ -132,12 +132,12 @@ internal sealed class AdoUnitOfWork(
     }
 
     /// <summary>
-    ///     One round trip. XACT_ABORT ON is what makes this safe: any error (e.g. a
-    ///     unique violation) aborts the batch and rolls the transaction back.
-    ///     Without it a failed INSERT only ends that statement, and the COMMIT
-    ///     would store the outbox row of a user that was never saved.
-    ///     SQL Server accepts up to 2100 parameters per command (about 150 users
-    ///     with their events), far more than a unit of work saves today.
+    ///     Uma ida e volta. O XACT_ABORT ON é o que torna isso seguro: qualquer erro (por exemplo,
+    ///     uma violação de unicidade) aborta o lote e desfaz a transação.
+    ///     Sem ele, um INSERT que falha só encerra aquele comando, e o COMMIT
+    ///     gravaria a linha do outbox de um usuário que nunca foi salvo.
+    ///     O SQL Server aceita até 2100 parâmetros por comando (cerca de 150 usuários
+    ///     com seus eventos), muito mais do que uma unit of work salva hoje.
     /// </summary>
     private static async Task ExecuteBatchedAsync(List<Statement> statements,
                                                   SqlConnection connection,
@@ -162,7 +162,7 @@ internal sealed class AdoUnitOfWork(
                                                               SqlConnection connection,
                                                               CancellationToken cancellationToken)
     {
-        // Disposing an uncommitted transaction rolls it back.
+        // Descartar uma transação sem commit a desfaz.
         await using SqlTransaction transaction = (SqlTransaction)await connection.BeginTransactionAsync(cancellationToken);
 
         foreach (Statement statement in statements)
@@ -176,7 +176,7 @@ internal sealed class AdoUnitOfWork(
         await transaction.CommitAsync(cancellationToken);
     }
 
-    // NextAttemptAt = now: ready for OutboxProcessor right away.
+    // NextAttemptAt = agora: pronta para o OutboxProcessor imediatamente.
     private static OutboxMessage ToOutboxMessage(IDomainEvent domainEvent, DateTime now)
     {
         (string type, string content) = OutboxSerializer.Serialize(domainEvent);
@@ -192,8 +192,8 @@ internal sealed class AdoUnitOfWork(
         return message;
     }
 
-    // The ADO.NET counterpart of EF's model: one case per aggregate type that can be saved.
-    // Fails loudly instead of silently skipping an aggregate it doesn't know.
+    // O equivalente ADO.NET do modelo do EF: um caso por tipo de agregado que pode ser salvo.
+    // Falha de forma explícita em vez de pular em silêncio um agregado que não conhece.
     private static Statement Insert(AggregateRoot aggregate, string prefix)
     {
         if (aggregate is User user)
@@ -202,12 +202,12 @@ internal sealed class AdoUnitOfWork(
         }
 
         string typeName = aggregate.GetType().Name;
-        throw new NotSupportedException($"The ADO.NET provider can't insert '{typeName}' yet.");
+        throw new NotSupportedException($"O provider ADO.NET ainda não sabe inserir '{typeName}'.");
     }
 
-    // Parameter names carry a prefix, so several statements can share one command.
-    // Table names are qualified with their schema (never dbo). Explicit SqlDbType and sizes,
-    // taken from the entity's constants, match the columns and keep the query plan stable.
+    // Os nomes dos parâmetros levam um prefixo, para vários comandos dividirem um só.
+    // As tabelas são qualificadas com o schema (nunca dbo). SqlDbType e tamanhos explícitos,
+    // tirados das constantes da entidade, batem com as colunas e mantêm o plano de execução estável.
     private static Statement InsertUser(User user, string p)
     {
         string sql = $"""
@@ -222,20 +222,20 @@ internal sealed class AdoUnitOfWork(
             Parameter($"@{p}Surname", SqlDbType.NVarChar, user.Surname, User.SurnameMaxLength),
             Parameter($"@{p}Email", SqlDbType.NVarChar, user.Email, User.EmailMaxLength),
             Parameter($"@{p}PasswordHash", SqlDbType.NVarChar, user.PasswordHash, User.PasswordHashMaxLength),
-            // By name, like the EF mapping (HasConversion<string>).
+            // Pelo nome, como no mapeamento do EF (HasConversion<string>).
             Parameter($"@{p}Role", SqlDbType.NVarChar, user.Role.ToString(), UserConfiguration.RoleMaxLength),
-            // DateTime2 explicitly: the default DateTime mapping would round to 3.33 ms.
+            // DateTime2 explícito: o mapeamento padrão de DateTime arredondaria para 3,33 ms.
             Parameter($"@{p}CreatedAt", SqlDbType.DateTime2, user.CreatedAt),
-            // DBNull, not null: a SqlParameter whose Value is null is not sent at all.
+            // DBNull, não null: um SqlParameter com Value nulo nem é enviado.
             Parameter($"@{p}CreatedBy", SqlDbType.UniqueIdentifier, (object?)user.CreatedBy ?? DBNull.Value)
         ];
 
         return new Statement(sql, parameters);
     }
 
-    // A new message: not leased, not processed, no attempts yet (LockedUntil, ProcessedAt and
-    // Error stay NULL). Sizes follow OutboxMessageConfiguration: Type is nvarchar(256),
-    // Content is nvarchar(max) (size -1).
+    // Uma mensagem nova: sem lease, não processada, sem tentativas (LockedUntil, ProcessedAt e
+    // Error ficam NULL). Os tamanhos seguem a OutboxMessageConfiguration: Type é nvarchar(256),
+    // Content é nvarchar(max) (tamanho -1).
     private static Statement Insert(OutboxMessage message, string p)
     {
         string sql = $"""
@@ -262,6 +262,6 @@ internal sealed class AdoUnitOfWork(
         return parameter;
     }
 
-    // One INSERT and its parameters; the write mode decides how statements are sent.
+    // Um INSERT e seus parâmetros; o modo de escrita decide como os comandos são enviados.
     private sealed record Statement(string Sql, SqlParameter[] Parameters);
 }

@@ -1,12 +1,12 @@
 namespace CqrsApiExample.Infrastructure.Persistence.Ado;
 
 /// <summary>
-///     The ADO.NET counterpart of EF Core's <c>EnableRetryOnFailure</c> (see
-///     <c>AddPersistence</c>), with the same limits: up to 3 retries of
-///     transient failures, at most 5 s apart. The whole unit (connection,
-///     transaction, commands) is retried, never a single command inside a
-///     transaction. Without it the comparison between providers would not be
-///     fair.
+///     O equivalente ADO.NET do <c>EnableRetryOnFailure</c> do EF Core (veja
+///     <c>AddPersistence</c>), com os mesmos limites: até 3 retentativas em
+///     falhas transitórias, no máximo 5 s entre elas. A unidade inteira (conexão,
+///     transação, comandos) é repetida, nunca um único comando dentro de uma
+///     transação. Sem ele, a comparação entre os providers não seria
+///     justa.
 /// </summary>
 internal static class AdoRetry
 {
@@ -39,7 +39,7 @@ internal static class AdoRetry
             return true;
         }, cancellationToken);
 
-    // 1 s, 2 s, 4 s, ... capped at 5 s.
+    // 1 s, 2 s, 4 s, ... com teto de 5 s.
     private static TimeSpan DelayFor(int attempt) =>
         TimeSpan.FromTicks(Math.Min(BaseDelay.Ticks << attempt, MaxDelay.Ticks));
 }

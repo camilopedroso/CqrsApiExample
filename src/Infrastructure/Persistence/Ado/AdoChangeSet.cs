@@ -3,35 +3,35 @@ using CqrsApiExample.Domain.Common.Models;
 namespace CqrsApiExample.Infrastructure.Persistence.Ado;
 
 /// <summary>
-///     The ADO.NET provider's minimal change tracker: aggregates added through
-///     the repositories in the current scope (request), waiting for
-///     <see cref="AdoUnitOfWork.SaveChangesAsync"/>. Only inserts exist today,
-///     because the repositories only expose <c>Add</c>.
+///     O change tracker mínimo do provider ADO.NET: agregados adicionados pelos
+///     repositórios no escopo atual (requisição), esperando o
+///     <see cref="AdoUnitOfWork.SaveChangesAsync"/>. Hoje só existem inserts,
+///     porque os repositórios só expõem <c>Add</c>.
 /// </summary>
 /// <remarks>
-///     It plays the part of EF Core's <c>ChangeTracker</c>, so both providers follow the same
-///     flow: the repository stages, the unit of work commits. Registered as scoped, so
-///     <see cref="AdoUserRepository"/> and <see cref="AdoUnitOfWork"/> share the same instance
-///     during a request, and nothing leaks into the next one. One scope is used by one request
-///     at a time, so it doesn't need to be thread-safe.
-///     To support updates or deletes, add a list per kind of change here and the matching
-///     UPDATE/DELETE statements in <see cref="AdoUnitOfWork"/>.
+///     Faz o papel do <c>ChangeTracker</c> do EF Core, para os dois providers seguirem o mesmo
+///     fluxo: o repositório guarda, a unit of work confirma. Registrado como scoped, então o
+///     <see cref="AdoUserRepository"/> e a <see cref="AdoUnitOfWork"/> dividem a mesma instância
+///     durante uma requisição, e nada vaza para a próxima. Um escopo é usado por uma requisição
+///     de cada vez, então não precisa ser thread-safe.
+///     Para suportar updates ou deletes, adicione aqui uma lista por tipo de alteração e os
+///     comandos UPDATE/DELETE correspondentes na <see cref="AdoUnitOfWork"/>.
 /// </remarks>
 internal sealed class AdoChangeSet
 {
-    // New aggregates, in the order they were added; AdoUnitOfWork inserts them in that order.
+    // Agregados novos, na ordem em que foram adicionados; a AdoUnitOfWork os insere nessa ordem.
     private readonly List<AggregateRoot> _added = [];
 
-    /// <summary>Read-only view for the unit of work, which copies it before writing.</summary>
+    /// <summary>Visão somente leitura para a unit of work, que a copia antes de gravar.</summary>
     public IReadOnlyList<AggregateRoot> Added => _added;
 
-    /// <summary>Called by the repositories' <c>Add</c>. Nothing is sent to the database here.</summary>
+    /// <summary>Chamado pelo <c>Add</c> dos repositórios. Nada é enviado ao banco aqui.</summary>
     public void Add(AggregateRoot aggregate) => _added.Add(aggregate);
 
     /// <summary>
-    ///     Called by the unit of work after a successful commit, so a second
-    ///     <c>SaveChangesAsync</c> in the same request doesn't insert the same aggregates again.
-    ///     After a failed commit the aggregates stay here.
+    ///     Chamado pela unit of work depois de um commit bem-sucedido, para um segundo
+    ///     <c>SaveChangesAsync</c> na mesma requisição não inserir os mesmos agregados de novo.
+    ///     Depois de um commit que falhou, os agregados continuam aqui.
     /// </summary>
     public void Clear() => _added.Clear();
 }

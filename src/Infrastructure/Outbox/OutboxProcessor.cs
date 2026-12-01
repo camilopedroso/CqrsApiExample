@@ -7,9 +7,9 @@ using Microsoft.Extensions.Options;
 namespace CqrsApiExample.Infrastructure.Outbox;
 
 /// <summary>
-///     Handles one batch of pending outbox messages: claims them, runs every
-///     handler that hasn't handled each message yet, and schedules a retry with
-///     exponential backoff when something fails. Delivery is at-least-once.
+///     Trata um lote de mensagens pendentes do outbox: reserva as mensagens, roda cada
+///     handler que ainda não tratou cada uma delas e agenda uma nova tentativa com
+///     backoff exponencial quando algo falha. A entrega é at-least-once (pelo menos uma vez).
 /// </summary>
 internal sealed class OutboxProcessor(ApplicationDbContext context,
                                       IDomainEventDispatcher dispatcher,
@@ -19,7 +19,7 @@ internal sealed class OutboxProcessor(ApplicationDbContext context,
 {
     private readonly OutboxOptions _options = options.Value;
 
-    /// <returns>How many messages were claimed.</returns>
+    /// <returns>Quantas mensagens foram reservadas.</returns>
     public async Task<int> ProcessBatchAsync(CancellationToken cancellationToken)
     {
         var messages = await ClaimBatchAsync(cancellationToken);
@@ -33,11 +33,11 @@ internal sealed class OutboxProcessor(ApplicationDbContext context,
     }
 
     /// <summary>
-    ///     Leases due messages in a single statement. READPAST skips rows another
-    ///     processor is claiming right now, so instances never share a message and
-    ///     no transaction stays open while handlers run. The table name is written
-    ///     with its schema (<see cref="Schemas.Messaging" />) because an
-    ///     interpolated value would become a parameter, not an identifier.
+    ///     Reserva (lease) as mensagens vencidas num único comando. O READPAST pula as linhas
+    ///     que outro processor está reservando neste momento, então as instâncias nunca dividem
+    ///     uma mensagem e nenhuma transação fica aberta enquanto os handlers rodam. O nome da
+    ///     tabela é escrito com o schema (<see cref="Schemas.Messaging" />) porque um valor
+    ///     interpolado viraria um parâmetro, não um identificador.
     /// </summary>
     private Task<List<OutboxMessage>> ClaimBatchAsync(CancellationToken cancellationToken)
     {
@@ -79,7 +79,7 @@ internal sealed class OutboxProcessor(ApplicationDbContext context,
 
                 await invocation.InvokeAsync(cancellationToken);
 
-                // Saved right away, so a failure in a later handler doesn't make this one run again.
+                // Gravado na hora, para uma falha num handler seguinte não fazer este rodar de novo.
                 context.OutboxMessageConsumers.Add(new OutboxMessageConsumer(message.Id, invocation.HandlerName, Now()));
                 await context.SaveChangesAsync(cancellationToken);
             }
@@ -92,7 +92,7 @@ internal sealed class OutboxProcessor(ApplicationDbContext context,
             ScheduleRetry(message, ex);
         }
 
-        // On shutdown the message is not touched: its lease expires and it is picked up again.
+        // No desligamento, a mensagem não é alterada: o lease expira e ela é pega de novo.
         message.LockedUntil = null;
         await context.SaveChangesAsync(cancellationToken);
     }
@@ -109,13 +109,13 @@ internal sealed class OutboxProcessor(ApplicationDbContext context,
         if (message.Attempts >= _options.MaxAttempts)
         {
             logger.LogError(exception,
-                            "Outbox message {MessageId} ({MessageType}) failed {Attempts} times and will not be retried",
+                            "A mensagem do outbox {MessageId} ({MessageType}) falhou {Attempts} vezes e não será tentada de novo",
                             message.Id, message.Type, message.Attempts);
         }
         else
         {
             logger.LogWarning(exception,
-                              "Outbox message {MessageId} ({MessageType}) failed (attempt {Attempts}); next attempt at {NextAttemptAt:O}",
+                              "A mensagem do outbox {MessageId} ({MessageType}) falhou (tentativa {Attempts}); próxima tentativa em {NextAttemptAt:O}",
                               message.Id, message.Type, message.Attempts, message.NextAttemptAt);
         }
     }

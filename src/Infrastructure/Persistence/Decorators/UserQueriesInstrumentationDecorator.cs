@@ -7,70 +7,70 @@ using CqrsApiExample.Infrastructure.Persistence.Instrumentation;
 namespace CqrsApiExample.Infrastructure.Persistence.Decorators;
 
 /// <summary>
-///     Times every <see cref="IUserQueries"/> call of whichever provider is configured
-///     (EF Core or ADO.NET), through <see cref="PersistenceInstrumentation"/>.
+///     Mede o tempo de cada chamada a <see cref="IUserQueries"/> do provider configurado
+///     (EF Core ou ADO.NET), por meio do <see cref="PersistenceInstrumentation"/>.
 /// </summary>
 /// <remarks>
-///     Registered by hand in <c>AddPersistence</c> (<c>AddInstrumentationDecorators</c>): the
-///     application asks for <see cref="IUserQueries"/> and receives this decorator, with the
-///     provider's queries inside. The query handlers never know it is there.
+///     Registrado à mão no <c>AddPersistence</c> (<c>AddInstrumentationDecorators</c>): a
+///     aplicação pede um <see cref="IUserQueries"/> e recebe este decorator, com as queries do
+///     provider dentro. Os handlers de query nunca sabem que ele está ali.
 ///     <para>
-///         Each call becomes one log line
-///         (<c>Persistence Ado UserQueries.GetPage succeeded in 1.234 ms</c>) and one
-///         measurement in the <c>cqrsapi.persistence.operation.duration</c> histogram, tagged with
-///         provider, operation and outcome (succeeded, failed or cancelled). The decorator only
-///         measures: exceptions pass through unchanged, and the global exception handler logs them.
+///         Cada chamada vira uma linha de log
+///         (<c>Persistência Ado UserQueries.GetPage succeeded em 1.234 ms</c>) e uma
+///         medição no histograma <c>cqrsapi.persistence.operation.duration</c>, com as tags
+///         provider, operation e outcome (succeeded, failed ou cancelled). O decorator só
+///         mede: as exceções passam sem mudança, e o handler global de exceções as loga.
 ///     </para>
 ///     <para>
-///         These are the read side's numbers: projections straight to <see cref="UserDto"/>, with no
-///         change tracking, so they show the raw cost of each provider's query and mapping.
+///         Estes são os números do lado de leitura: projeções direto para <see cref="UserDto"/>, sem
+///         change tracking, então mostram o custo puro da query e do mapeamento de cada provider.
 ///     </para>
 /// </remarks>
 internal sealed class UserQueriesInstrumentationDecorator(IUserQueries inner,
                                                           PersistenceInstrumentation instrumentation)
     : IUserQueries
 {
-    // The "operation" tag of the logs and the metric: <interface without I>.<method without Async>.
-    // Dashboards and queries filter by these values, so treat them as a contract.
+    // A tag "operation" dos logs e da métrica: <interface sem I>.<método sem Async>.
+    // Dashboards e consultas filtram por esses valores, então trate-os como um contrato.
     private const string GetPageOperation = "UserQueries.GetPage";
     private const string GetByIdOperation = "UserQueries.GetById";
     private const string GetCredentialsByEmailOperation = "UserQueries.GetCredentialsByEmail";
 
-    /// <summary>The provider's implementation being timed (exposed for the DI tests).</summary>
+    /// <summary>A implementação do provider que está sendo medida (exposta para os testes de DI).</summary>
     public IUserQueries Inner => inner;
 
     /// <summary>
-    ///     Measures the count, the page query and the mapping of its rows, until the page is in memory.
+    ///     Mede a contagem, a query da página e o mapeamento das linhas, até a página estar na memória.
     /// </summary>
     public Task<PagedResult<UserDto>> GetPageAsync(int page, int pageSize, CancellationToken cancellationToken)
     {
         return instrumentation.MeasureAsync(GetPageOperation, CallInner);
 
-        // The real call, run (and timed) by MeasureAsync.
+        // A chamada real, executada (e medida) pelo MeasureAsync.
         Task<PagedResult<UserDto>> CallInner() => inner.GetPageAsync(page, pageSize, cancellationToken);
     }
 
     /// <summary>
-    ///     Measures the lookup by primary key. An id that doesn't exist is still <c>succeeded</c>:
-    ///     the query ran and returned <c>null</c>; the handler turns that into User.NotFound.
+    ///     Mede a busca pela chave primária. Um id que não existe ainda conta como <c>succeeded</c>:
+    ///     a query rodou e retornou <c>null</c>; o handler transforma isso em User.NotFound.
     /// </summary>
     public Task<UserDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
     {
         return instrumentation.MeasureAsync(GetByIdOperation, CallInner);
 
-        // The real call, run (and timed) by MeasureAsync.
+        // A chamada real, executada (e medida) pelo MeasureAsync.
         Task<UserDto?> CallInner() => inner.GetByIdAsync(id, cancellationToken);
     }
 
     /// <summary>
-    ///     Measures the login's lookup by email (the unique index). An unknown email is still
-    ///     <c>succeeded</c>; the handler turns it into Auth.InvalidCredentials.
+    ///     Mede a busca do login por email (o índice único). Um email desconhecido ainda conta como
+    ///     <c>succeeded</c>; o handler o transforma em Auth.InvalidCredentials.
     /// </summary>
     public Task<UserCredentialsDto?> GetCredentialsByEmailAsync(string email, CancellationToken cancellationToken)
     {
         return instrumentation.MeasureAsync(GetCredentialsByEmailOperation, CallInner);
 
-        // The real call, run (and timed) by MeasureAsync.
+        // A chamada real, executada (e medida) pelo MeasureAsync.
         Task<UserCredentialsDto?> CallInner() => inner.GetCredentialsByEmailAsync(email, cancellationToken);
     }
 }

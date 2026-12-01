@@ -3,12 +3,12 @@ using CqrsApiExample.Application.Common.Interfaces.Authentication;
 namespace CqrsApiExample.Infrastructure.Authentication;
 
 /// <summary>
-///     The <see cref="ICurrentUser"/> when there are no requests at all: the benchmarks, tools
-///     and tests that use the Infrastructure without the API. Nobody is ever signed in.
+///     O <see cref="ICurrentUser"/> quando não há requisição nenhuma: os benchmarks, as ferramentas
+///     e os testes que usam a Infrastructure sem a API. Ninguém nunca está autenticado.
 /// </summary>
 /// <remarks>
-///     <c>AddInfrastructure</c> registers it with <c>TryAdd</c>, so the API's own implementation
-///     (registered first, by <c>AddPresentation</c>) wins whenever there is one.
+///     O <c>AddInfrastructure</c> o registra com <c>TryAdd</c>, então a implementação da própria API
+///     (registrada antes, pelo <c>AddPresentation</c>) vence sempre que existir.
 /// </remarks>
 internal sealed class AnonymousCurrentUser : ICurrentUser
 {

@@ -5,22 +5,22 @@ using CqrsApiExample.Application.Common.Interfaces.Authentication;
 namespace CqrsApiExample.Infrastructure.Authentication;
 
 /// <summary>
-///     Hashes passwords with PBKDF2 (HMAC-SHA512, 210,000 iterations, the OWASP recommendation),
-///     using only the base class library: no Identity package, so the Infrastructure keeps
-///     its distance from ASP.NET Core.
+///     Gera o hash das senhas com PBKDF2 (HMAC-SHA512, 210.000 iterações, a recomendação da OWASP),
+///     usando só a biblioteca padrão: sem o pacote Identity, para a Infrastructure manter
+///     distância do ASP.NET Core.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         A hash is stored as <c>PBKDF2-SHA512.&lt;iterations&gt;.&lt;salt&gt;.&lt;hash&gt;</c>
-///         (salt and hash in Base64, which never contains a dot). It describes itself, so the
-///         iteration count can be raised later and old hashes still verify with the count they
-///         were made with.
+///         Um hash é gravado como <c>PBKDF2-SHA512.&lt;iterações&gt;.&lt;salt&gt;.&lt;hash&gt;</c>
+///         (salt e hash em Base64, que nunca tem ponto). Ele se descreve sozinho, então o
+///         número de iterações pode subir no futuro e os hashes antigos continuam sendo verificados
+///         com o número com que foram gerados.
 ///     </para>
 ///     <para>
-///         Slow on purpose (tens of milliseconds per call): it is what makes a stolen table of
-///         hashes expensive to crack. The comparison is constant-time, and a missing hash is
-///         verified against a dummy one, so neither the result nor the timing says whether an
-///         email has an account.
+///         Lento de propósito (dezenas de milissegundos por chamada): é o que torna caro quebrar
+///         uma tabela de hashes roubada. A comparação leva tempo constante, e um hash ausente é
+///         verificado contra um hash fictício, então nem o resultado nem o tempo revelam se um
+///         email tem conta.
 ///     </para>
 /// </remarks>
 internal sealed class Pbkdf2PasswordHasher : IPasswordHasher
@@ -33,8 +33,8 @@ internal sealed class Pbkdf2PasswordHasher : IPasswordHasher
 
     private static readonly HashAlgorithmName HashAlgorithm = HashAlgorithmName.SHA512;
 
-    // Verified when there is no stored hash, so that path costs as much as a real check.
-    // Built on first use, with a password nobody can type (it is random).
+    // Verificado quando não há hash gravado, para esse caminho custar tanto quanto uma checagem real.
+    // Gerado no primeiro uso, com uma senha que ninguém consegue digitar (é aleatória).
     private static readonly Lazy<string> DummyHash = new(CreateDummyHash);
 
     public string Hash(string password)
@@ -53,8 +53,8 @@ internal sealed class Pbkdf2PasswordHasher : IPasswordHasher
 
     public bool Verify(string password, string? passwordHash)
     {
-        // No user (or a user without a password, such as rows created before passwords existed):
-        // do the same work against the dummy hash, and fail.
+        // Sem usuário (ou um usuário sem senha, como linhas criadas antes de existirem senhas):
+        // faz o mesmo trabalho contra o hash fictício, e falha.
         if (string.IsNullOrEmpty(passwordHash))
         {
             _ = Verify(password, DummyHash.Value);
@@ -71,8 +71,8 @@ internal sealed class Pbkdf2PasswordHasher : IPasswordHasher
 
         byte[] actualHash = Rfc2898DeriveBytes.Pbkdf2(password, salt, iterations, HashAlgorithm, expectedHash.Length);
 
-        // Constant-time: a byte-by-byte comparison that stops early would leak, through its
-        // timing, how much of the hash an attacker got right.
+        // Tempo constante: uma comparação byte a byte que para no primeiro erro revelaria, pelo
+        // tempo que leva, quanto do hash um atacante acertou.
         bool matches = CryptographicOperations.FixedTimeEquals(actualHash, expectedHash);
 
         return matches;

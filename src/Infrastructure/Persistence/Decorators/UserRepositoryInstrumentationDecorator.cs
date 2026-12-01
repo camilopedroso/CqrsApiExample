@@ -5,58 +5,58 @@ using CqrsApiExample.Infrastructure.Persistence.Instrumentation;
 namespace CqrsApiExample.Infrastructure.Persistence.Decorators;
 
 /// <summary>
-///     Times every <see cref="IUserRepository"/> call of whichever provider is configured
-///     (EF Core or ADO.NET), through <see cref="PersistenceInstrumentation"/>.
+///     Mede o tempo de cada chamada a <see cref="IUserRepository"/> do provider configurado
+///     (EF Core ou ADO.NET), por meio do <see cref="PersistenceInstrumentation"/>.
 /// </summary>
 /// <remarks>
-///     Registered by hand in <c>AddPersistence</c> (<c>AddInstrumentationDecorators</c>): the
-///     application asks for <see cref="IUserRepository"/> and receives this decorator, with the
-///     provider's repository inside. <c>CreateUserCommandHandler</c> never knows it is there.
+///     Registrado à mão no <c>AddPersistence</c> (<c>AddInstrumentationDecorators</c>): a
+///     aplicação pede um <see cref="IUserRepository"/> e recebe este decorator, com o
+///     repositório do provider dentro. O <c>CreateUserCommandHandler</c> nunca sabe que ele está ali.
 ///     <para>
-///         Each call becomes one log line
-///         (<c>Persistence EfCore UserRepository.ExistsByEmail succeeded in 1.234 ms</c>) and one
-///         measurement in the <c>cqrsapi.persistence.operation.duration</c> histogram, tagged with
-///         provider, operation and outcome (succeeded, failed or cancelled). The decorator only
-///         measures: exceptions pass through unchanged, and the global exception handler logs them.
+///         Cada chamada vira uma linha de log
+///         (<c>Persistência EfCore UserRepository.ExistsByEmail succeeded em 1.234 ms</c>) e uma
+///         medição no histograma <c>cqrsapi.persistence.operation.duration</c>, com as tags
+///         provider, operation e outcome (succeeded, failed ou cancelled). O decorator só
+///         mede: as exceções passam sem mudança, e o handler global de exceções as loga.
 ///     </para>
 ///     <para>
-///         Measuring here, outside the providers, is what makes the EF Core / ADO.NET comparison
-///         fair: both are timed by the same code, at the same point.
+///         Medir aqui, fora dos providers, é o que torna justa a comparação EF Core / ADO.NET:
+///         os dois são medidos pelo mesmo código, no mesmo ponto.
 ///     </para>
 /// </remarks>
 internal sealed class UserRepositoryInstrumentationDecorator(IUserRepository inner,
                                                              PersistenceInstrumentation instrumentation)
     : IUserRepository
 {
-    // The "operation" tag of the logs and the metric: <interface without I>.<method without Async>.
-    // Dashboards and queries filter by these values, so treat them as a contract.
+    // A tag "operation" dos logs e da métrica: <interface sem I>.<método sem Async>.
+    // Dashboards e consultas filtram por esses valores, então trate-os como um contrato.
     private const string ExistsByEmailOperation = "UserRepository.ExistsByEmail";
     private const string AddOperation = "UserRepository.Add";
 
-    /// <summary>The provider's implementation being timed (exposed for the DI tests).</summary>
+    /// <summary>A implementação do provider que está sendo medida (exposta para os testes de DI).</summary>
     public IUserRepository Inner => inner;
 
     /// <summary>
-    ///     Measures the database round trip of the duplicate-email check, until the result arrives.
+    ///     Mede a ida e volta ao banco da checagem de email duplicado, até o resultado chegar.
     /// </summary>
     public Task<bool> ExistsByEmailAsync(string email, CancellationToken cancellationToken)
     {
         return instrumentation.MeasureAsync(ExistsByEmailOperation, CallInner);
 
-        // The real call, run (and timed) by MeasureAsync.
+        // A chamada real, executada (e medida) pelo MeasureAsync.
         Task<bool> CallInner() => inner.ExistsByEmailAsync(email, cancellationToken);
     }
 
     /// <summary>
-    ///     Measures only the in-memory part: neither provider touches the database in Add
-    ///     (EF Core starts tracking the user, ADO.NET stages it in the change set). The insert
-    ///     is measured by <c>UnitOfWorkInstrumentationDecorator</c> as UnitOfWork.SaveChanges.
+    ///     Mede só a parte em memória: nenhum dos providers toca no banco no Add
+    ///     (o EF Core passa a rastrear o usuário, o ADO.NET o guarda no change set). O insert
+    ///     é medido pelo <c>UnitOfWorkInstrumentationDecorator</c> como UnitOfWork.SaveChanges.
     /// </summary>
     public void Add(User user)
     {
         instrumentation.Measure(AddOperation, CallInner);
 
-        // The real call, run (and timed) by Measure.
+        // A chamada real, executada (e medida) pelo Measure.
         void CallInner() => inner.Add(user);
     }
 }

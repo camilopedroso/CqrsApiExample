@@ -1,20 +1,20 @@
 namespace CqrsApiExample.Infrastructure.Persistence;
 
-/// <summary>Which data access implementation serves the persistence abstractions.</summary>
+/// <summary>Qual implementação de acesso a dados atende as abstrações de persistência.</summary>
 internal enum PersistenceProvider
 {
-    /// <summary>EF Core: change tracker, LINQ, interceptors (the default).</summary>
+    /// <summary>EF Core: change tracker, LINQ, interceptors (o padrão).</summary>
     EfCore,
 
-    /// <summary>Plain ADO.NET (Microsoft.Data.SqlClient): hand-written SQL.</summary>
+    /// <summary>ADO.NET puro (Microsoft.Data.SqlClient): SQL escrito à mão.</summary>
     Ado
 }
 
 /// <summary>
-///     Bound from the <c>Persistence</c> configuration section, for example
-///     <c>"Persistence": { "Provider": "Ado" }</c> or the environment variable
-///     <c>Persistence__Provider=Ado</c>. Both providers use the same database and
-///     schema; the EF Core migrations own the schema either way.
+///     Lida da seção de configuração <c>Persistence</c>, por exemplo
+///     <c>"Persistence": { "Provider": "Ado" }</c> ou a variável de ambiente
+///     <c>Persistence__Provider=Ado</c>. Os dois providers usam o mesmo banco e o mesmo
+///     schema; nos dois casos, o schema pertence às migrations do EF Core.
 /// </summary>
 internal sealed class PersistenceOptions
 {

@@ -5,27 +5,27 @@ using Microsoft.Data.SqlClient;
 namespace CqrsApiExample.Infrastructure.Data;
 
 /// <summary>
-///     Development only: makes sure the login in <c>ConnectionStrings:Database</c> exists and is a
-///     member of <see cref="DatabaseRoles.Application"/>, so the API can run with least privilege on
-///     a fresh container without any manual step.
+///     Só em Development: garante que o login de <c>ConnectionStrings:Database</c> existe e é
+///     membro de <see cref="DatabaseRoles.Application"/>, para a API rodar com privilégio mínimo
+///     num container novo sem nenhum passo manual.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Runs over the migrations connection (<c>ConnectionStrings:Migrations</c>, the <c>sa</c>
-///         login in Development) right after the migrations, because creating a login needs server
-///         rights the API itself must not have. Outside Development a DBA or the deployment creates
-///         the login once and adds its user to the role; nothing here runs.
+///         Roda pela conexão das migrations (<c>ConnectionStrings:Migrations</c>, o login <c>sa</c>
+///         em Development) logo depois das migrations, porque criar um login exige direitos de
+///         servidor que a própria API não pode ter. Fora de Development, um DBA ou o deploy cria
+///         o login uma vez e adiciona o usuário dele ao papel; nada aqui roda.
 ///     </para>
 ///     <para>
-///         Skipped when the API connects as the same login as the migrations (as the tests do with
-///         <c>sa</c>) or with integrated security (no login to create). An existing login keeps its
-///         password: this never changes credentials, it only fills in what is missing.
+///         É pulado quando a API conecta com o mesmo login das migrations (como os testes fazem com
+///         <c>sa</c>) ou com segurança integrada (não há login para criar). Um login existente mantém
+///         a senha: isto nunca muda credenciais, só completa o que falta.
 ///     </para>
 /// </remarks>
 internal static class DevelopmentDatabaseLogin
 {
-    // Login and user names can't be parameters in DDL, so the statement is built inside SQL Server
-    // with QUOTENAME (brackets for names, quotes for the password): values never become SQL syntax.
+    // Nomes de login e de usuário não podem ser parâmetros em DDL, então o comando é montado dentro do
+    // SQL Server com QUOTENAME (colchetes para nomes, aspas para a senha): os valores nunca viram sintaxe SQL.
     private const string EnsureLoginSql =
         """
         IF SUSER_ID(@login) IS NULL
@@ -65,8 +65,8 @@ internal static class DevelopmentDatabaseLogin
             return;
         }
 
-        // Connected to the application's database as the migrations login, so CREATE USER and
-        // ALTER ROLE apply there (CREATE LOGIN is server-wide wherever it runs).
+        // Conectado ao banco da aplicação com o login das migrations, para CREATE USER e
+        // ALTER ROLE valerem ali (CREATE LOGIN vale para o servidor todo, onde quer que rode).
         await using SqlConnection connection = new(migrationsConnectionString);
         await connection.OpenAsync(cancellationToken);
 

@@ -4,48 +4,48 @@ using CqrsApiExample.Infrastructure.Persistence.Instrumentation;
 namespace CqrsApiExample.Infrastructure.Persistence.Decorators;
 
 /// <summary>
-///     Times every <see cref="IUnitOfWork"/> commit of whichever provider is configured
-///     (EF Core or ADO.NET), through <see cref="PersistenceInstrumentation"/>.
+///     Mede o tempo de cada commit da <see cref="IUnitOfWork"/> do provider configurado
+///     (EF Core ou ADO.NET), por meio do <see cref="PersistenceInstrumentation"/>.
 /// </summary>
 /// <remarks>
-///     Registered by hand in <c>AddPersistence</c> (<c>AddInstrumentationDecorators</c>): the
-///     application asks for <see cref="IUnitOfWork"/> and receives this decorator, with the
-///     provider's unit of work inside. The command handlers never know it is there.
+///     Registrado à mão no <c>AddPersistence</c> (<c>AddInstrumentationDecorators</c>): a
+///     aplicação pede uma <see cref="IUnitOfWork"/> e recebe este decorator, com a unit of work
+///     do provider dentro. Os handlers de comando nunca sabem que ele está ali.
 ///     <para>
-///         Each commit becomes one log line
-///         (<c>Persistence Ado UnitOfWork.SaveChanges succeeded in 3.456 ms</c>) and one
-///         measurement in the <c>cqrsapi.persistence.operation.duration</c> histogram, tagged with
-///         provider, operation and outcome (succeeded, failed or cancelled). The decorator only
-///         measures: exceptions pass through unchanged. A duplicate email, for example, still
-///         reaches the handler as <c>UniqueConstraintViolationException</c> (and becomes a 409),
-///         and is recorded here as <c>failed</c>.
+///         Cada commit vira uma linha de log
+///         (<c>Persistência Ado UnitOfWork.SaveChanges succeeded em 3.456 ms</c>) e uma
+///         medição no histograma <c>cqrsapi.persistence.operation.duration</c>, com as tags
+///         provider, operation e outcome (succeeded, failed ou cancelled). O decorator só
+///         mede: as exceções passam sem mudança. Um email duplicado, por exemplo, ainda
+///         chega ao handler como <c>UniqueConstraintViolationException</c> (e vira um 409),
+///         e é registrado aqui como <c>failed</c>.
 ///     </para>
 ///     <para>
-///         This is the most telling measurement of the two providers: it covers the whole write,
-///         the aggregates and their outbox rows in one transaction, including the retries after a
-///         transient failure. It is what the EF Core / ADO.NET comparison mostly looks at.
+///         Esta é a medição que mais diz sobre os dois providers: cobre a gravação inteira,
+///         os agregados e suas linhas do outbox numa só transação, incluindo as retentativas
+///         depois de uma falha transitória. É nela que a comparação EF Core / ADO.NET mais se apoia.
 ///     </para>
 /// </remarks>
 internal sealed class UnitOfWorkInstrumentationDecorator(
     IUnitOfWork inner,
     PersistenceInstrumentation instrumentation) : IUnitOfWork
 {
-    // The "operation" tag of the logs and the metric: <interface without I>.<method without Async>.
-    // Dashboards and queries filter by these values, so treat them as a contract.
+    // A tag "operation" dos logs e da métrica: <interface sem I>.<método sem Async>.
+    // Dashboards e consultas filtram por esses valores, então trate-os como um contrato.
     private const string SaveChangesOperation = "UnitOfWork.SaveChanges";
 
-    /// <summary>The provider's implementation being timed (exposed for the DI tests).</summary>
+    /// <summary>A implementação do provider que está sendo medida (exposta para os testes de DI).</summary>
     public IUnitOfWork Inner => inner;
 
     /// <summary>
-    ///     Measures the whole commit: turning the domain events into outbox rows, then the
-    ///     transaction (EF Core's SaveChanges or AdoUnitOfWork's batch), retries included.
+    ///     Mede o commit inteiro: a conversão dos eventos de domínio em linhas do outbox e depois a
+    ///     transação (o SaveChanges do EF Core ou o lote da AdoUnitOfWork), com as retentativas.
     /// </summary>
     public Task SaveChangesAsync(CancellationToken cancellationToken)
     {
         return instrumentation.MeasureAsync(SaveChangesOperation, CallInner);
 
-        // The real call, run (and timed) by MeasureAsync.
+        // A chamada real, executada (e medida) pelo MeasureAsync.
         Task CallInner() => inner.SaveChangesAsync(cancellationToken);
     }
 }

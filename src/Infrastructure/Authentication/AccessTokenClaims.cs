@@ -3,22 +3,22 @@ using Microsoft.IdentityModel.JsonWebTokens;
 namespace CqrsApiExample.Infrastructure.Authentication;
 
 /// <summary>
-///     The claims an access token carries, by name. Shared by the issuer
-///     (<c>JwtAccessTokenIssuer</c>) and the API, which reads them back
-///     (<c>HttpContextCurrentUser</c>, the bearer options), so both sides agree.
+///     As claims que um token de acesso carrega, pelo nome. Compartilhadas pelo emissor
+///     (<c>JwtAccessTokenIssuer</c>) e pela API, que as lê de volta
+///     (<c>HttpContextCurrentUser</c>, as opções do bearer), para os dois lados concordarem.
 /// </summary>
 /// <remarks>
-///     The API sets <c>MapInboundClaims = false</c>, so these short names arrive unchanged
-///     instead of being renamed to the long WS-* URIs.
+///     A API define <c>MapInboundClaims = false</c>, então esses nomes curtos chegam sem mudança,
+///     em vez de serem renomeados para as URIs longas do WS-*.
 /// </remarks>
 public static class AccessTokenClaims
 {
-    /// <summary>The user's id (<c>sub</c>, RFC 7519).</summary>
+    /// <summary>O id do usuário (<c>sub</c>, RFC 7519).</summary>
     public const string Subject = JwtRegisteredClaimNames.Sub;
 
-    /// <summary>A unique id for the token itself (<c>jti</c>, RFC 7519).</summary>
+    /// <summary>Um id único do próprio token (<c>jti</c>, RFC 7519).</summary>
     public const string TokenId = JwtRegisteredClaimNames.Jti;
 
-    /// <summary>The user's role by name (<c>Member</c>, <c>Admin</c>); see <c>UserRole</c>.</summary>
+    /// <summary>O papel do usuário pelo nome (<c>Member</c>, <c>Admin</c>); veja <c>UserRole</c>.</summary>
     public const string Role = "role";
 }

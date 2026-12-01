@@ -1,21 +1,22 @@
 namespace CqrsApiExample.Infrastructure.Persistence;
 
 /// <summary>
-///     Database roles created by the migrations. The API connects as a user that is only a
-///     member of <see cref="Application"/>, never as <c>sa</c> or the owner of the database.
+///     Papéis de banco criados pelas migrations. A API conecta com um usuário que só é
+///     membro de <see cref="Application"/>, nunca como <c>sa</c> ou como dono do banco.
 /// </summary>
 internal static class DatabaseRoles
 {
     /// <summary>
-    ///     What the running API may do: read and write rows in its own schemas (<c>Accounts</c>,
-    ///     <c>Messaging</c>), nothing else. No DDL, no <c>dbo</c> (so not even the migrations
-    ///     history), no server-level rights. If the API is ever tricked into running SQL of an
-    ///     attacker's choosing, that SQL can't drop a table or read another database.
+    ///     O que a API em execução pode fazer: ler e gravar linhas nos próprios schemas (<c>Accounts</c>,
+    ///     <c>Messaging</c>), e nada mais. Sem DDL, sem <c>dbo</c> (então nem o histórico das
+    ///     migrations), sem direitos de servidor. Se um dia a API for enganada e rodar um SQL
+    ///     escolhido por um atacante, esse SQL não consegue apagar uma tabela nem ler outro banco.
     /// </summary>
     /// <remarks>
-    ///     Created by the <c>AddApplicationRole</c> migration, so every environment gets the same
-    ///     grants. Each environment then adds its own login to it (in Development,
-    ///     <c>DevelopmentDatabaseLogin</c> does that). A new schema needs a migration that grants it here.
+    ///     Criado pela migration <c>AddApplicationRole</c>, para todo ambiente receber as mesmas
+    ///     permissões. Depois, cada ambiente adiciona o próprio login a ele (em Development, quem
+    ///     faz isso é o <c>DevelopmentDatabaseLogin</c>). Um schema novo precisa de uma migration que
+    ///     dê permissão nele a este papel.
     /// </remarks>
     public const string Application = "cqrs_api_app_role";
 }

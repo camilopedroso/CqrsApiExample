@@ -41,7 +41,7 @@ public sealed class PersistenceInstrumentationTests : IDisposable
 
         var log = _logger.Collector.GetSnapshot().Should().ContainSingle().Subject;
         log.Level.Should().Be(LogLevel.Information);
-        log.Message.Should().StartWith("Persistence Ado UserQueries.GetPage succeeded in ").And.EndWith(" ms");
+        log.Message.Should().StartWith("Persistência Ado UserQueries.GetPage succeeded em ").And.EndWith(" ms");
 
         var measurement = OwnMeasurements().Should().ContainSingle().Subject;
         measurement.Value.Should().BeGreaterThanOrEqualTo(0);
@@ -65,7 +65,7 @@ public sealed class PersistenceInstrumentationTests : IDisposable
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("The database is down.");
 
         var log = _logger.Collector.GetSnapshot().Should().ContainSingle().Subject;
-        log.Message.Should().StartWith("Persistence EfCore UserQueries.GetById failed in ");
+        log.Message.Should().StartWith("Persistência EfCore UserQueries.GetById failed em ");
         log.Exception.Should().BeNull("the global exception handler logs the exception once");
 
         OwnMeasurements().Should().ContainSingle().Which.Tags["outcome"].Should().Be("failed");

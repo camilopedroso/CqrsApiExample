@@ -7,18 +7,18 @@ using Microsoft.IdentityModel.Tokens;
 namespace CqrsApiExample.Infrastructure.Authentication;
 
 /// <summary>
-///     Issues access tokens as JWTs signed with HMAC-SHA256, with the issuer, audience,
-///     key and lifetime from <see cref="JwtOptions"/>.
+///     Emite tokens de acesso como JWTs assinados com HMAC-SHA256, com o issuer, a audience,
+///     a chave e a validade de <see cref="JwtOptions"/>.
 /// </summary>
 /// <remarks>
-///     The token carries as little as possible: who the user is (<c>sub</c>), its role
-///     (<c>role</c>), a unique id (<c>jti</c>) and the standard times. A JWT is only signed, not encrypted, so anyone
-///     holding it can read its claims; personal data stays out of it.
-///     The times come from <see cref="TimeProvider"/>, so tests can issue tokens at any instant.
+///     O token carrega o mínimo possível: quem é o usuário (<c>sub</c>), seu papel
+///     (<c>role</c>), um id único (<c>jti</c>) e os horários padrão. Um JWT é só assinado, não
+///     criptografado, então quem o tiver pode ler suas claims; dados pessoais ficam de fora.
+///     Os horários vêm do <see cref="TimeProvider"/>, então os testes podem emitir tokens em qualquer instante.
 /// </remarks>
 internal sealed class JwtAccessTokenIssuer(IOptions<JwtOptions> options, TimeProvider timeProvider) : IAccessTokenIssuer
 {
-    // Thread-safe and stateless: one instance serves every call.
+    // Thread-safe e sem estado: uma instância atende todas as chamadas.
     private static readonly JsonWebTokenHandler TokenHandler = new();
 
     public AccessTokenDto Issue(UserCredentialsDto user)
@@ -35,7 +35,7 @@ internal sealed class JwtAccessTokenIssuer(IOptions<JwtOptions> options, TimePro
         {
             [AccessTokenClaims.Subject] = user.Id.ToString(),
             [AccessTokenClaims.TokenId] = Guid.NewGuid().ToString(),
-            // The role as of this login: a change takes effect when the user logs in again.
+            // O papel no momento deste login: uma mudança vale quando o usuário fizer login de novo.
             [AccessTokenClaims.Role] = user.Role.ToString()
         };
 

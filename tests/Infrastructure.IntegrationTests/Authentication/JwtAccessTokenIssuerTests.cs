@@ -65,7 +65,7 @@ public class JwtAccessTokenIssuerTests
 
         // Assert
         act.Should().Throw<OptionsValidationException>()
-           .WithMessage("*Jwt:SigningKey must have at least 32 bytes*");
+           .WithMessage("*Jwt:SigningKey deve ter pelo menos 32 bytes*");
     }
 
     [Fact]

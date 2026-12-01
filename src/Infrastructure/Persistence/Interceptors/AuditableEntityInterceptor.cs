@@ -6,16 +6,16 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 namespace CqrsApiExample.Infrastructure.Persistence.Interceptors;
 
 /// <summary>
-///     Fills the audit fields (<see cref="Entity.CreatedAt"/>/<see cref="Entity.CreatedBy"/> for new
-///     entities, <see cref="Entity.ModifiedAt"/>/<see cref="Entity.ModifiedBy"/> for changed ones)
-///     right before changes are saved, so neither the domain nor the handlers deal with audit data.
+///     Preenche os campos de auditoria (<see cref="Entity.CreatedAt"/>/<see cref="Entity.CreatedBy"/> nas
+///     entidades novas, <see cref="Entity.ModifiedAt"/>/<see cref="Entity.ModifiedBy"/> nas alteradas)
+///     logo antes de as alterações serem salvas, para nem o domínio nem os handlers lidarem com auditoria.
 /// </summary>
 /// <remarks>
-///     A singleton shared by every <see cref="ApplicationDbContext"/>. That works because
-///     <see cref="ICurrentUser"/> is read at save time and its API implementation is request-aware
-///     on its own (it reads the ambient <c>HttpContext</c>), so the same instance gives each request
-///     its own user. Outside a request the user is anonymous and the "by" fields stay null.
-///     <c>AdoUnitOfWork</c> fills the same fields for the ADO.NET provider.
+///     Um singleton compartilhado por todos os <see cref="ApplicationDbContext"/>. Isso funciona porque
+///     o <see cref="ICurrentUser"/> é lido na hora de salvar, e a implementação dele na API já sabe
+///     qual é a requisição (lê o <c>HttpContext</c> do ambiente), então a mesma instância dá a cada
+///     requisição o seu próprio usuário. Fora de uma requisição o usuário é anônimo e os campos "by"
+///     ficam nulos. A <c>AdoUnitOfWork</c> preenche os mesmos campos no provider ADO.NET.
 /// </remarks>
 internal sealed class AuditableEntityInterceptor(TimeProvider timeProvider, ICurrentUser currentUser) : SaveChangesInterceptor
 {
@@ -41,7 +41,7 @@ internal sealed class AuditableEntityInterceptor(TimeProvider timeProvider, ICur
             return;
         }
 
-        // Read once, so every entity in this save gets the same instant and the same user.
+        // Lidos uma vez, para todas as entidades desta gravação terem o mesmo instante e o mesmo usuário.
         DateTime now = timeProvider.GetUtcNow().UtcDateTime;
         Guid? userId = currentUser.Id;
 

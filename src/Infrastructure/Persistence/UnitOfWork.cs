@@ -8,61 +8,61 @@ using Microsoft.EntityFrameworkCore;
 namespace CqrsApiExample.Infrastructure.Persistence;
 
 /// <summary>
-///     Commits the tracked changes and translates provider-specific failures
-///     into exceptions the application layer understands. Domain events raised
-///     by the saved aggregates are written to the outbox in the same transaction;
-///     <see cref="OutboxProcessor"/> handles them afterwards.
+///     Confirma as alterações rastreadas e traduz as falhas específicas do provider
+///     em exceções que a camada Application entende. Os eventos de domínio levantados
+///     pelos agregados salvos são gravados no outbox na mesma transação; o
+///     <see cref="OutboxProcessor"/> os trata depois.
 /// </summary>
 /// <remarks>
-///     EF Core implementation, used when <c>Persistence:Provider</c> is <c>EfCore</c>
-///     (the default); <c>AdoUnitOfWork</c> gives the same guarantees with ADO.NET.
-///     Scoped like the <see cref="ApplicationDbContext"/> it shares with the repositories,
-///     so it commits whatever they tracked during the request. Command handlers call it
-///     explicitly; repositories never save.
+///     Implementação EF Core, usada quando <c>Persistence:Provider</c> é <c>EfCore</c>
+///     (o padrão); a <c>AdoUnitOfWork</c> dá as mesmas garantias com ADO.NET.
+///     Scoped como o <see cref="ApplicationDbContext"/> que ela compartilha com os repositórios,
+///     então confirma tudo o que eles rastrearam durante a requisição. Os handlers de comando a
+///     chamam explicitamente; os repositórios nunca salvam.
 /// </remarks>
 internal sealed class UnitOfWork(ApplicationDbContext context, TimeProvider timeProvider) : IUnitOfWork
 {
     public async Task SaveChangesAsync(CancellationToken cancellationToken)
     {
-        // Turns the pending events into tracked OutboxMessage rows before saving,
-        // so the same SaveChanges inserts them along with the aggregates.
+        // Transforma os eventos pendentes em linhas OutboxMessage rastreadas antes de salvar,
+        // para o mesmo SaveChanges inseri-las junto com os agregados.
         AddDomainEventsToOutbox();
 
         try
         {
-            // A single SaveChanges is a single transaction: the changes and their events
-            // are stored together, or not at all.
-            // AuditableEntityInterceptor fills CreatedAt/ModifiedAt during this call, and
-            // transient SQL failures are retried by EnableRetryOnFailure (see AddPersistence).
+            // Um único SaveChanges é uma única transação: as alterações e seus eventos
+            // são gravados juntos, ou nada é gravado.
+            // O AuditableEntityInterceptor preenche CreatedAt/ModifiedAt durante esta chamada, e
+            // as falhas transitórias do SQL são repetidas pelo EnableRetryOnFailure (veja AddPersistence).
             await context.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateException ex) when (ex.InnerException is SqlException sqlException
                                            && SqlServerErrors.IsUniqueViolation(sqlException))
         {
-            // 2601/2627: a unique index or constraint rejected the row (for example a duplicate
-            // email saved by a concurrent request). The Application can't see EF or SqlClient,
-            // so it gets its own exception and turns it into an expected error (409).
-            // Anything else propagates unchanged to the global exception handler.
+            // 2601/2627: um índice ou constraint única rejeitou a linha (por exemplo, um email
+            // duplicado salvo por uma requisição concorrente). A Application não enxerga o EF nem o
+            // SqlClient, então recebe sua própria exceção e a transforma num erro esperado (409).
+            // Qualquer outra coisa segue sem mudança até o handler global de exceções.
             throw new UniqueConstraintViolationException(sqlException.Message, ex);
         }
     }
 
     private void AddDomainEventsToOutbox()
     {
-        // Every tracked aggregate: added, modified or just loaded. Only the ones that
-        // raised events produce rows.
+        // Todo agregado rastreado: adicionado, alterado ou só carregado. Só os que
+        // levantaram eventos geram linhas.
         List<AggregateRoot> aggregates = [.. context.ChangeTracker.Entries<AggregateRoot>()
                                                                   .Select(entry => entry.Entity)];
 
-        // Read once, so every message of this commit gets the same timestamp.
+        // Lido uma vez, para todas as mensagens deste commit terem o mesmo horário.
         DateTime now = timeProvider.GetUtcNow().UtcDateTime;
 
         List<IDomainEvent> domainEvents = [.. aggregates.SelectMany(aggregate => aggregate.GetDomainEvents())];
 
         foreach (IDomainEvent domainEvent in domainEvents)
         {
-            // Stored as (full type name, JSON). The type name is how OutboxProcessor finds the
-            // event type again, so renaming or moving an event breaks pending messages.
+            // Gravado como (nome completo do tipo, JSON). É pelo nome do tipo que o OutboxProcessor
+            // reencontra o tipo do evento, então renomear ou mover um evento quebra as mensagens pendentes.
             (string type, string content) = OutboxSerializer.Serialize(domainEvent);
 
             OutboxMessage message = new()
@@ -70,16 +70,16 @@ internal sealed class UnitOfWork(ApplicationDbContext context, TimeProvider time
                 Type = type,
                 Content = content,
                 OccurredAt = now,
-                // Ready right away; after a failure OutboxProcessor moves it forward (backoff).
+                // Pronta imediatamente; depois de uma falha, o OutboxProcessor a adia (backoff).
                 NextAttemptAt = now
             };
 
             context.OutboxMessages.Add(message);
         }
 
-        // Cleared before saving, so a second SaveChangesAsync doesn't add the same events again.
-        // If this save fails, the events are gone from the aggregates, but the request fails
-        // with it. AdoUnitOfWork clears them only after a successful commit.
+        // Limpos antes de salvar, para um segundo SaveChangesAsync não adicionar os mesmos eventos de novo.
+        // Se esta gravação falhar, os eventos somem dos agregados, mas a requisição falha
+        // junto. A AdoUnitOfWork só os limpa depois de um commit bem-sucedido.
         aggregates.ForEach(aggregate => aggregate.ClearDomainEvents());
     }
 }

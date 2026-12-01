@@ -2,33 +2,33 @@ using Microsoft.Data.SqlClient;
 
 namespace CqrsApiExample.Infrastructure.Persistence;
 
-/// <summary>SQL Server error numbers the persistence layer reacts to, shared by both providers.</summary>
+/// <summary>Números de erro do SQL Server aos quais a persistência reage, compartilhados pelos dois providers.</summary>
 internal static class SqlServerErrors
 {
-    // 2601 = duplicate key in a unique index, 2627 = unique/primary key constraint.
+    // 2601 = chave duplicada num índice único, 2627 = constraint unique/primary key.
     private const int UniqueIndexViolation = 2601;
     private const int UniqueConstraintViolation = 2627;
 
-    // Transient failures worth retrying: the main numbers EF Core's SqlServerTransientExceptionDetector
-    // retries (that class is internal EF API, so the ADO provider keeps its own list).
+    // Falhas transitórias que vale a pena repetir: os principais números que o SqlServerTransientExceptionDetector
+    // do EF Core repete (essa classe é API interna do EF, então o provider ADO mantém a própria lista).
     private static readonly HashSet<int> TransientErrorNumbers =
     [
-        -2,    // client timeout
-        20,    // the instance does not support encryption (connection dropped during login)
-        64,    // connection broken during login
-        121,   // semaphore timeout
-        233,   // no process on the other end of the pipe
-        1205,  // deadlock victim
-        4060,  // cannot open database (e.g. during a failover)
-        10053, // transport-level error: connection aborted
-        10054, // transport-level error: connection reset
-        10060, // network timeout
-        40197, // Azure SQL: error processing the request
-        40501, // Azure SQL: service busy
-        40613, // Azure SQL: database unavailable
-        49918, // Azure SQL: not enough resources
-        49919, // Azure SQL: too many operations in progress
-        49920  // Azure SQL: service busy
+        -2,    // timeout no cliente
+        20,    // a instância não suporta criptografia (conexão caiu durante o login)
+        64,    // conexão interrompida durante o login
+        121,   // timeout de semáforo
+        233,   // nenhum processo do outro lado do pipe
+        1205,  // vítima de deadlock
+        4060,  // não foi possível abrir o banco (por exemplo, durante um failover)
+        10053, // erro na camada de transporte: conexão abortada
+        10054, // erro na camada de transporte: conexão reiniciada
+        10060, // timeout de rede
+        40197, // Azure SQL: erro ao processar a requisição
+        40501, // Azure SQL: serviço ocupado
+        40613, // Azure SQL: banco indisponível
+        49918, // Azure SQL: recursos insuficientes
+        49919, // Azure SQL: operações demais em andamento
+        49920  // Azure SQL: serviço ocupado
     ];
 
     public static bool IsUniqueViolation(SqlException exception) =>
