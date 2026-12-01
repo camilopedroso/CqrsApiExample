@@ -12,7 +12,7 @@ public class ValidationConfigurationTests
     [Trait("Category", "Validator")]
     public void AddApplication_Should_Make_Default_Validation_Messages_Portuguese_Regardless_Of_Machine_Culture()
     {
-        // Arrange: a rule without WithMessage, on a thread whose culture is English
+        // Arrange: uma regra sem WithMessage, numa thread com cultura em inglês
         using var provider = new ServiceCollection().AddApplication().BuildServiceProvider();
         var validator = new InlineValidator<CreateUserCommand>();
         validator.RuleFor(x => x.Name).NotEmpty();

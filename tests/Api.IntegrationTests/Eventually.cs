@@ -1,8 +1,8 @@
 namespace CqrsApiExample.Api.IntegrationTests;
 
 /// <summary>
-///     For effects that happen in the background (the outbox): retries an
-///     assertion until it passes or the timeout expires.
+///     Para efeitos que acontecem em segundo plano (o outbox): repete uma
+///     asserção até ela passar ou o tempo limite acabar.
 /// </summary>
 internal static class Eventually
 {
@@ -27,8 +27,8 @@ internal static class Eventually
     }
 
     /// <summary>
-    ///     Asserts that something stays true for a while, e.g. that no second
-    ///     email arrives after the first one.
+    ///     Confere que algo continua verdadeiro por um tempo, por exemplo, que nenhum segundo
+    ///     email chega depois do primeiro.
     /// </summary>
     public static async Task StaysTrueAsync(Action assertion, TimeSpan? duration = null)
     {

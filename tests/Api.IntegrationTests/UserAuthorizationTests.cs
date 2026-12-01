@@ -7,8 +7,8 @@ using FluentAssertions;
 namespace CqrsApiExample.Api.IntegrationTests;
 
 /// <summary>
-///     Who may read which user: members only themselves, administrators anyone. The rules
-///     live in the Application (AuthorizationDecorator); these tests prove they reach HTTP.
+///     Quem pode ler qual usuário: membros só a si mesmos, administradores qualquer um. As regras
+///     ficam na Application (AuthorizationDecorator); estes testes provam que elas chegam ao HTTP.
 /// </summary>
 [Collection(ApiCollection.Name)]
 public sealed class UserAuthorizationTests(ApiFixture api)
@@ -55,11 +55,11 @@ public sealed class UserAuthorizationTests(ApiFixture api)
         // Arrange
         using var member = _factory.CreateAuthenticatedClient(role: UserRole.Member);
 
-        // Act: a 404 here would confirm which ids exist
+        // Act: um 404 aqui confirmaria quais ids existem
         var missing = await member.GetAsync($"/api/users/{Guid.NewGuid()}");
         var empty = await member.GetAsync($"/api/users/{Guid.Empty}");
 
-        // Assert: authorization runs before validation and the handler
+        // Assert: a autorização roda antes da validação e do handler
         await missing.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "Auth.Forbidden");
         await empty.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "Auth.Forbidden");
     }

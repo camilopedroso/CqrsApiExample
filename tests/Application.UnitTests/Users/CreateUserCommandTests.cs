@@ -46,7 +46,7 @@ public class CreateUserCommandTests
         result.Value.Name.Should().Be(_command.Name);
         result.Value.Surname.Should().Be(_command.Surname);
         result.Value.Email.Should().Be(_command.Email);
-        // The event travels with the aggregate; the unit of work publishes it after saving.
+        // O evento viaja com o agregado; a unit of work o publica depois de salvar.
         _userRepository.Verify(x => x.Add(It.Is<User>(u => u.Id == result.Value.Id
                                                         && u.GetDomainEvents().OfType<UserCreatedDomainEvent>().Any())),
                                Times.Once);
@@ -74,7 +74,7 @@ public class CreateUserCommandTests
     [Trait("Category", "Command")]
     public async Task Handle_Should_Return_Duplicate_Email_When_Unique_Constraint_Is_Violated_On_Save()
     {
-        // Arrange: another request inserted the same email between the check and the save
+        // Arrange: outra requisição inseriu o mesmo email entre a checagem e a gravação
         _userRepository.Setup(x => x.ExistsByEmailAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
                        .ReturnsAsync(false);
         _unitOfWork.Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()))
@@ -93,7 +93,7 @@ public class CreateUserCommandTests
     [Trait("Category", "Command")]
     public async Task Handle_Should_Let_Unexpected_Exceptions_Propagate()
     {
-        // Arrange: unexpected failures are handled by the global exception handler
+        // Arrange: falhas inesperadas são tratadas pelo handler global de exceções
         _userRepository.Setup(x => x.ExistsByEmailAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
                        .ReturnsAsync(false);
         _unitOfWork.Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()))
@@ -169,7 +169,7 @@ public class CreateUserCommandTests
         // Act
         await _handler.Handle(_command, default);
 
-        // Assert: the hasher got the typed password, and the user carries what it returned
+        // Assert: o hasher recebeu a senha digitada, e o usuário carrega o que ele devolveu
         _passwordHasher.Verify(x => x.Hash("password123"), Times.Once);
         _userRepository.Verify(x => x.Add(It.Is<User>(u => u.PasswordHash == "hashed-password")), Times.Once);
     }

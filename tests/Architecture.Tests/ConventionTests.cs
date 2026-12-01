@@ -61,8 +61,8 @@ public class ConventionTests
     [Trait("Category", "Architecture")]
     public void Every_Controller_Action_Should_Declare_Whether_It_Needs_A_Token()
     {
-        // The fallback policy already protects everything; this makes the choice visible in the
-        // code, so an anonymous endpoint is always a deliberate [AllowAnonymous].
+        // A política fallback já protege tudo; isto deixa a escolha visível no
+        // código, para um endpoint anônimo ser sempre um [AllowAnonymous] deliberado.
         var actions = Layers.Api.GetTypes()
                             .Where(type => type.IsSubclassOf(typeof(ControllerBase)) && !type.IsAbstract)
                             .SelectMany(controller => controller.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)

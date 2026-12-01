@@ -29,7 +29,7 @@ public class Pbkdf2PasswordHasherTests
         var first = _hasher.Hash("same password");
         var second = _hasher.Hash("same password");
 
-        // Assert: equal passwords don't give away that they are equal
+        // Assert: senhas iguais não revelam que são iguais
         first.Should().NotBe(second);
         _hasher.Verify("same password", first).Should().BeTrue();
         _hasher.Verify("same password", second).Should().BeTrue();
@@ -39,12 +39,12 @@ public class Pbkdf2PasswordHasherTests
     [Trait("Category", "Authentication")]
     public void Verify_Should_Use_The_Iterations_Stored_In_The_Hash()
     {
-        // Arrange: a hash made with fewer iterations (as an older version would have)
+        // Arrange: um hash gerado com menos iterações (como uma versão antiga teria feito)
         var hash = _hasher.Hash("password123");
         var parts = hash.Split('.');
         var olderHash = string.Join('.', parts[0], "1000", parts[2], parts[3]);
 
-        // Act & Assert: same salt, different cost, so a different hash: it must not verify
+        // Act & Assert: mesmo salt, custo diferente, então hash diferente: não pode ser verificado
         _hasher.Verify("password123", olderHash).Should().BeFalse();
     }
 
@@ -58,7 +58,7 @@ public class Pbkdf2PasswordHasherTests
     [InlineData("PBKDF2-SHA512.1000.not base64!.aGFzaA==")]
     public void Verify_Should_Return_False_For_Missing_Or_Malformed_Hashes(string? storedHash)
     {
-        // Act & Assert: never throws, never matches
+        // Act & Assert: nunca lança exceção, nunca bate
         _hasher.Verify("password123", storedHash).Should().BeFalse();
     }
 }

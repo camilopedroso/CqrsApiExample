@@ -108,7 +108,7 @@ public class UserTests
     [InlineData("  ")]
     public void Create_Should_Throw_When_The_Password_Hash_Is_Missing(string passwordHash)
     {
-        // Act: a missing hash is a bug in the caller, not invalid input
+        // Act: um hash ausente é um bug de quem chama, não uma entrada inválida
         var act = () => User.Create("John", "Doe", "john@doe.com", passwordHash);
 
         // Assert
@@ -122,7 +122,7 @@ public class UserTests
         // Arrange
         var user = User.Create("John", "Doe", "john@doe.com", "hashed-password").Value;
 
-        // Assert: nobody registers as an administrator
+        // Assert: ninguém se cadastra como administrador
         user.Role.Should().Be(UserRole.Member);
 
         // Act

@@ -30,7 +30,7 @@ public class LoginCommandTests
     [Trait("Category", "Command")]
     public async Task Handle_Should_Issue_Token_When_Password_Matches()
     {
-        // Arrange: the lookup uses the normalized email
+        // Arrange: a busca usa o email normalizado
         _userQueries.Setup(x => x.GetCredentialsByEmailAsync("john@doe.com", It.IsAny<CancellationToken>()))
                     .ReturnsAsync(Credentials);
         _passwordHasher.Setup(x => x.Verify("secret-password", "stored-hash")).Returns(true);
@@ -65,7 +65,7 @@ public class LoginCommandTests
     [Trait("Category", "Command")]
     public async Task Handle_Should_Return_The_Same_Error_And_Still_Verify_When_Email_Is_Unknown()
     {
-        // Arrange: no user; the hasher is asked to verify against no hash (it burns the same time)
+        // Arrange: sem usuário; o hasher é chamado para verificar contra nenhum hash (ele gasta o mesmo tempo)
         _userQueries.Setup(x => x.GetCredentialsByEmailAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
                     .ReturnsAsync((UserCredentialsDto?)null);
 
@@ -102,7 +102,7 @@ public class LoginCommandTests
     [Trait("Category", "Validator")]
     public void LoginCommandValidator_Should_Not_Apply_The_Registration_Password_Rules()
     {
-        // Act: shorter than the registration minimum, still a valid login attempt
+        // Act: mais curta que o mínimo do cadastro, ainda é uma tentativa de login válida
         var result = _validator.Validate(new LoginCommand("not-even-an-email", "short"));
 
         // Assert

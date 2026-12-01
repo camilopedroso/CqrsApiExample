@@ -17,7 +17,7 @@ public class DependencyInjectionTests
     [Trait("Category", "Persistence")]
     public void AddPersistence_Should_Retry_Transient_SqlServer_Failures()
     {
-        // Arrange: nothing connects here, so no database is needed
+        // Arrange: nada conecta aqui, então nenhum banco é necessário
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {

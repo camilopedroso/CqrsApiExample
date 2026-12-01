@@ -4,14 +4,14 @@ using Testcontainers.MsSql;
 namespace CqrsApiExample.Tests.Shared;
 
 /// <summary>
-///     One SQL Server container per test assembly (shared through an xUnit
-///     collection). Each caller gets its own database, so tests don't share
-///     data. Requires Docker.
+///     Um container SQL Server por assembly de testes (compartilhado por uma
+///     collection do xUnit). Cada chamador recebe o próprio banco, então os testes não dividem
+///     dados. Exige Docker.
 /// </summary>
-/// <remarks>Linked into the integration test projects; see tests/Shared.</remarks>
+/// <remarks>Incluído por link nos projetos de testes de integração; veja tests/Shared.</remarks>
 public sealed class SqlServerFixture : IAsyncLifetime
 {
-    // Same image as compose.yaml. SQL Server has no ARM image; on Apple Silicon it runs emulated.
+    // A mesma imagem do compose.yaml. O SQL Server não tem imagem ARM; no Apple Silicon ele roda emulado.
     private readonly MsSqlContainer _container =
         new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
 
@@ -19,7 +19,7 @@ public sealed class SqlServerFixture : IAsyncLifetime
 
     public Task DisposeAsync() => _container.DisposeAsync().AsTask();
 
-    /// <summary>Connection string for a new database; the migrations create it on first use.</summary>
+    /// <summary>Connection string para um banco novo; as migrations o criam no primeiro uso.</summary>
     public string CreateDatabaseConnectionString()
     {
         return new SqlConnectionStringBuilder(_container.GetConnectionString())

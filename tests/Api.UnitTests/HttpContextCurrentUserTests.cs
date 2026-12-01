@@ -26,7 +26,7 @@ public class HttpContextCurrentUserTests
     [Trait("Category", "Authentication")]
     public void Is_Anonymous_Without_An_Authenticated_Identity_Even_If_Claims_Are_There()
     {
-        // Arrange: claims that were never validated must not count
+        // Arrange: claims que nunca foram validadas não podem contar
         var currentUser = CurrentUserWith(authenticated: false, ("sub", Guid.NewGuid().ToString()), ("role", "Admin"));
 
         // Assert
@@ -39,7 +39,7 @@ public class HttpContextCurrentUserTests
     [Trait("Category", "Authentication")]
     public void Is_Anonymous_Outside_A_Request()
     {
-        // Arrange: e.g. the outbox background service
+        // Arrange: por exemplo, o background service do outbox
         var currentUser = new HttpContextCurrentUser(new HttpContextAccessor());
 
         // Assert

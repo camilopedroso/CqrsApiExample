@@ -6,8 +6,8 @@ using Microsoft.EntityFrameworkCore;
 namespace CqrsApiExample.Infrastructure.IntegrationTests.Persistence;
 
 /// <summary>
-///     Checks the database the migrations actually create: every table lives in
-///     a named schema (<see cref="Schemas" />), never in <c>dbo</c>.
+///     Confere o banco que as migrations criam de fato: toda tabela fica num
+///     schema nomeado (<see cref="Schemas" />), nunca no <c>dbo</c>.
 /// </summary>
 [Collection(SqlServerCollection.Name)]
 public sealed class SchemaTests(SqlServerFixture sqlServer) : IAsyncLifetime

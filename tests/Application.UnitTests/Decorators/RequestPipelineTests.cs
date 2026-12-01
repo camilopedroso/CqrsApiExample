@@ -13,7 +13,7 @@ using Moq;
 
 namespace CqrsApiExample.Application.UnitTests.Decorators;
 
-/// <summary>The handler registration in AddApplication: every handler, wrapped in the right order.</summary>
+/// <summary>O registro dos handlers no AddApplication: todos os handlers, envolvidos na ordem certa.</summary>
 public class RequestPipelineTests
 {
     private readonly Mock<IUserRepository> _userRepository = new();
@@ -98,7 +98,7 @@ public class RequestPipelineTests
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
     }
 
-    // The decorators keep the wrapped handler in their primary constructor parameter "inner".
+    // Os decorators guardam o handler envolvido no parâmetro "inner" do construtor primário.
     private static object InnerHandlerOf(object decorator)
     {
         var field = decorator.GetType()

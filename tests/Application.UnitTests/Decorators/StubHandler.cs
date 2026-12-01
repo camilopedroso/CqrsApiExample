@@ -2,7 +2,7 @@ using CqrsApiExample.Application.Common.Messaging;
 
 namespace CqrsApiExample.Application.UnitTests.Decorators;
 
-/// <summary>Inner handler for decorator tests: returns a fixed result and counts calls.</summary>
+/// <summary>Handler interno para os testes de decorators: devolve um resultado fixo e conta as chamadas.</summary>
 internal sealed class StubHandler<TRequest, TResult>(TResult result) : IRequestHandler<TRequest, TResult>
     where TRequest : IRequest<TResult>
 {

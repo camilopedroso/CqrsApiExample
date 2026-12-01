@@ -4,9 +4,9 @@ using NetArchTest.Rules;
 namespace CqrsApiExample.Architecture.Tests;
 
 /// <summary>
-///     Dependencies point inward: Domain ← Application ← Infrastructure / API.
-///     These rules read the compiled IL, so a forbidden dependency fails the
-///     build pipeline even if it compiles.
+///     As dependências apontam para dentro: Domain ← Application ← Infrastructure / API.
+///     Estas regras leem o IL compilado, então uma dependência proibida faz o
+///     pipeline de build falhar mesmo que compile.
 /// </summary>
 public class LayerDependencyTests
 {

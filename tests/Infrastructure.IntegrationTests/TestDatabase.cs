@@ -7,19 +7,19 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CqrsApiExample.Infrastructure.IntegrationTests;
 
-/// <summary>A migrated database of its own, and a clock the test moves forward.</summary>
+/// <summary>Um banco migrado só dele, e um relógio que o teste adianta.</summary>
 internal sealed class TestDatabase(SqlServerFixture sqlServer)
 {
     public static readonly DateTimeOffset Start = new(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
 
     private readonly string _connectionString = sqlServer.CreateDatabaseConnectionString();
 
-    /// <summary>The database as the admin (sa) login: what the migrations use.</summary>
+    /// <summary>O banco pelo login de administrador (sa): o que as migrations usam.</summary>
     public string ConnectionString => _connectionString;
 
     public TestClock Clock { get; } = new(Start);
 
-    /// <summary>Who the audit fields record; anonymous until a test signs someone in.</summary>
+    /// <summary>Quem os campos de auditoria registram; anônimo até um teste autenticar alguém.</summary>
     public TestCurrentUser CurrentUser { get; } = new();
 
     public async Task CreateAsync()
@@ -46,7 +46,7 @@ internal sealed class TestDatabase(SqlServerFixture sqlServer)
 
     public UnitOfWork CreateUnitOfWork(ApplicationDbContext context) => new(context, Clock);
 
-    /// <summary>The ADO.NET provider for one scope: repository and unit of work share a change set.</summary>
+    /// <summary>O provider ADO.NET para um escopo: o repositório e a unit of work dividem um change set.</summary>
     public AdoScope CreateAdoScope(AdoWriteMode mode = AdoWriteMode.Batched)
     {
         var connections = new SqlConnectionFactory(_connectionString);
@@ -59,7 +59,7 @@ internal sealed class TestDatabase(SqlServerFixture sqlServer)
 
 internal sealed record AdoScope(AdoUserRepository Repository, AdoUnitOfWork UnitOfWork, AdoUserQueries Queries);
 
-/// <summary>An <see cref="ICurrentUser"/> a test can sign in and out.</summary>
+/// <summary>Um <see cref="ICurrentUser"/> que um teste pode autenticar e desautenticar.</summary>
 internal sealed class TestCurrentUser : ICurrentUser
 {
     public Guid? Id { get; set; }

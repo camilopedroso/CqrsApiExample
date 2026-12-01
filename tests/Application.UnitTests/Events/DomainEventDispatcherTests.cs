@@ -9,8 +9,8 @@ using Moq;
 namespace CqrsApiExample.Application.UnitTests.Events;
 
 /// <summary>
-///     Uses the real registration from AddApplication, so it also proves that
-///     domain event handlers are found by assembly scanning.
+///     Usa o registro real do AddApplication, então também prova que
+///     os handlers de eventos de domínio são encontrados pela varredura do assembly.
 /// </summary>
 public class DomainEventDispatcherTests
 {

@@ -18,7 +18,7 @@ namespace CqrsApiExample.Api.UnitTests;
 
 public class UsersControllerTests
 {
-    // Each action receives its handler as a parameter, just like [FromServices] does at runtime.
+    // Cada action recebe o seu handler como parâmetro, assim como o [FromServices] faz em execução.
     private readonly UsersController _controller = new();
     private readonly Mock<IRequestHandler<GetAllUsersQuery, Result<PagedResult<UserDto>>>> _getAllUsers = new();
     private readonly Mock<IRequestHandler<GetUserByIdQuery, Result<UserDto>>> _getUserById = new();

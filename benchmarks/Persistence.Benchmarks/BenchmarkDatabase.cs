@@ -9,11 +9,11 @@ using Testcontainers.MsSql;
 namespace CqrsApiExample.Persistence.Benchmarks;
 
 /// <summary>
-///     The SQL Server the benchmarks run against. By default a throwaway
-///     container (Testcontainers, so Docker is required); set
-///     <c>BENCHMARK_CONNECTION_STRING</c> to use an existing server instead.
-///     Reads and writes get separate databases, so the inserts of the write
-///     benchmarks never change what the read benchmarks return.
+///     O SQL Server em que os benchmarks rodam. Por padrão, um container
+///     descartável (Testcontainers, então o Docker é necessário); defina
+///     <c>BENCHMARK_CONNECTION_STRING</c> para usar um servidor existente.
+///     Leitura e escrita usam bancos separados, para os inserts dos benchmarks
+///     de escrita nunca mudarem o que os benchmarks de leitura devolvem.
 /// </summary>
 internal sealed class BenchmarkDatabase : IAsyncDisposable
 {
@@ -29,7 +29,7 @@ internal sealed class BenchmarkDatabase : IAsyncDisposable
         WritesConnectionString = WithDatabase(serverConnectionString, "PersistenceBenchmarks_Writes");
     }
 
-    /// <summary>Set by <see cref="StartAsync"/>; the benchmarks run in-process and read it from here.</summary>
+    /// <summary>Definido pelo <see cref="StartAsync"/>; os benchmarks rodam no mesmo processo e o leem daqui.</summary>
     public static BenchmarkDatabase Current { get; private set; } = null!;
 
     public string ReadsConnectionString { get; }
@@ -44,7 +44,7 @@ internal sealed class BenchmarkDatabase : IAsyncDisposable
         if (string.IsNullOrWhiteSpace(connectionString))
         {
             Console.WriteLine($"Starting a SQL Server container ({ConnectionStringVariable} not set)...");
-            // Same image as compose.yaml and the integration tests.
+            // A mesma imagem do compose.yaml e dos testes de integração.
             container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
             await container.StartAsync();
             connectionString = container.GetConnectionString();
@@ -58,7 +58,7 @@ internal sealed class BenchmarkDatabase : IAsyncDisposable
         return database;
     }
 
-    /// <summary>Same EF Core setup as <c>AddPersistence</c>: retries and the audit interceptor.</summary>
+    /// <summary>A mesma configuração de EF Core do <c>AddPersistence</c>: retentativas e o interceptor de auditoria.</summary>
     public static DbContextOptions<ApplicationDbContext> EfCoreOptions(string connectionString) =>
         new DbContextOptionsBuilder<ApplicationDbContext>()
             .UseSqlServer(connectionString,
@@ -79,7 +79,7 @@ internal sealed class BenchmarkDatabase : IAsyncDisposable
     private async Task PrepareAsync(string connectionString, bool seed)
     {
         await using var context = new ApplicationDbContext(EfCoreOptions(connectionString));
-        // A clean database every run, so results are comparable between runs.
+        // Um banco limpo a cada execução, para os resultados serem comparáveis entre execuções.
         await context.Database.EnsureDeletedAsync();
         await context.Database.MigrateAsync();
 

@@ -9,17 +9,17 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace CqrsApiExample.Api.IntegrationTests;
 
-/// <summary>Audit fields with EF Core (the interceptor).</summary>
+/// <summary>Campos de auditoria com EF Core (o interceptor).</summary>
 [Collection(ApiCollection.Name)]
 public sealed class AuditTests(ApiFixture api) : AuditContract(api.Factory);
 
-/// <summary>The same audit fields with ADO.NET (AdoUnitOfWork).</summary>
+/// <summary>Os mesmos campos de auditoria com ADO.NET (AdoUnitOfWork).</summary>
 [Collection(ApiCollection.Name)]
 public sealed class AdoAuditTests(ApiFixture api) : AuditContract(api.AdoFactory);
 
 /// <summary>
-///     The user in the access token reaches the audit fields: the request's caller is
-///     stored as <c>CreatedBy</c>, and an anonymous registration stores nobody.
+///     O usuário do token de acesso chega aos campos de auditoria: quem chama a requisição é
+///     gravado como <c>CreatedBy</c>, e um cadastro anônimo não grava ninguém.
 /// </summary>
 public abstract class AuditContract(ApiFactory factory)
 {
@@ -27,7 +27,7 @@ public abstract class AuditContract(ApiFactory factory)
     [Trait("Category", "Integration")]
     public async Task User_Registered_By_A_Signed_In_Admin_Records_The_Admin()
     {
-        // Arrange: registration is anonymous, but a token, when sent, is still read
+        // Arrange: o cadastro é anônimo, mas um token, quando enviado, ainda é lido
         var adminId = Guid.NewGuid();
         using var admin = factory.CreateAuthenticatedClient(adminId, UserRole.Admin);
 

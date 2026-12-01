@@ -15,7 +15,7 @@ public class InvalidRequestResponseTests
     [Trait("Category", "InvalidRequest")]
     public void Create_Should_Return_ValidationProblem_With_Request_Invalid_Code()
     {
-        // Arrange: what MVC produces for a body it cannot parse
+        // Arrange: o que o MVC produz para um corpo que não consegue ler
         var services = new ServiceCollection();
         services.AddOptions<ApiBehaviorOptions>();
         services.AddSingleton<ProblemDetailsFactory, CqrsApiExampleProblemDetailsFactory>();

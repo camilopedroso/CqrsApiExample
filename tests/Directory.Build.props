@@ -1,6 +1,6 @@
 <Project>
 
-  <!-- Shared by every test project; also imports the repository-wide settings. -->
+  <!-- Compartilhado por todos os projetos de teste; também importa as configurações do repositório inteiro. -->
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
 
   <PropertyGroup>

@@ -12,28 +12,28 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CqrsApiExample.Infrastructure.IntegrationTests.Persistence;
 
-/// <summary>The ADO.NET provider sending each unit of work as one batched command (the default).</summary>
+/// <summary>O provider ADO.NET enviando cada unit of work como um único comando em lote (o padrão).</summary>
 [Collection(SqlServerCollection.Name)]
 public sealed class AdoPersistenceTests(SqlServerFixture sqlServer)
     : AdoPersistenceContract(sqlServer, AdoWriteMode.Batched);
 
-/// <summary>The ADO.NET provider sending one command per statement in a client-side transaction.</summary>
+/// <summary>O provider ADO.NET enviando um comando por instrução, numa transação no cliente.</summary>
 [Collection(SqlServerCollection.Name)]
 public sealed class AdoCommandPerStatementPersistenceTests(SqlServerFixture sqlServer)
     : AdoPersistenceContract(sqlServer, AdoWriteMode.CommandPerStatement);
 
 /// <summary>
-///     The ADO.NET provider against a real SQL Server, with the same scenarios as
-///     <see cref="PersistenceTests"/>. Rows are read back through EF Core (and the
-///     other way round), so both providers are proven to agree on the schema.
-///     Runs once per <see cref="AdoWriteMode"/>.
+///     O provider ADO.NET contra um SQL Server real, com os mesmos cenários do
+///     <see cref="PersistenceTests"/>. As linhas são lidas de volta pelo EF Core (e
+///     vice-versa), o que prova que os dois providers concordam sobre o schema.
+///     Roda uma vez por <see cref="AdoWriteMode"/>.
 /// </summary>
 public abstract class AdoPersistenceContract : IAsyncLifetime
 {
     private readonly TestDatabase _database;
     private readonly AdoWriteMode _mode;
 
-    // private protected: AdoWriteMode is internal to the infrastructure.
+    // private protected: o AdoWriteMode é interno da infraestrutura.
     private protected AdoPersistenceContract(SqlServerFixture sqlServer, AdoWriteMode mode)
     {
         _database = new TestDatabase(sqlServer);
@@ -80,7 +80,7 @@ public abstract class AdoPersistenceContract : IAsyncLifetime
         // Act
         await AddUserAsync(user);
 
-        // Assert: read back through EF, so both providers agree on the column
+        // Assert: lido de volta pelo EF, então os dois providers concordam sobre a coluna
         user.CreatedBy.Should().Be(adminId);
         await using var readContext = _database.CreateContext();
         var saved = await readContext.Users.SingleAsync(u => u.Id == user.Id);
@@ -105,7 +105,7 @@ public abstract class AdoPersistenceContract : IAsyncLifetime
     [Trait("Category", "Persistence")]
     public async Task SaveChanges_Should_Persist_Several_Users_And_Their_Events_Together()
     {
-        // Arrange: two aggregates in one unit of work, so parameter names must not collide
+        // Arrange: dois agregados numa unit of work, então os nomes dos parâmetros não podem colidir
         var john = User.Create("John", "Doe", "john@doe.com", "hashed-password").Value;
         var jane = User.Create("Jane", "Doe", "jane@doe.com", "hashed-password").Value;
         var ado = _database.CreateAdoScope(_mode);
@@ -202,7 +202,7 @@ public abstract class AdoPersistenceContract : IAsyncLifetime
     [Trait("Category", "Persistence")]
     public async Task GetPageAsync_Should_Page_Like_EF_Core()
     {
-        // Arrange: five users, two of them created in the same instant (the tie is broken by Id)
+        // Arrange: cinco usuários, dois deles criados no mesmo instante (o Id desempata)
         for (var i = 0; i < 5; i++)
         {
             await AddUserAsync(User.Create("User", $"{i}", $"user{i}@doe.com", "hashed-password").Value);
@@ -216,7 +216,7 @@ public abstract class AdoPersistenceContract : IAsyncLifetime
         var ado = _database.CreateAdoScope(_mode).Queries;
         var efCore = new UserQueries(context);
 
-        // Act & Assert: same pages from both, every user exactly once, and an empty page past the end
+        // Act & Assert: as mesmas páginas nos dois, cada usuário exatamente uma vez, e uma página vazia depois do fim
         List<Guid> seen = [];
         for (var page = 1; page <= 4; page++)
         {
@@ -235,7 +235,7 @@ public abstract class AdoPersistenceContract : IAsyncLifetime
     [Trait("Category", "Persistence")]
     public async Task GetCredentialsByEmailAsync_Should_Return_The_Stored_Hash_And_Role_Like_EF_Core()
     {
-        // Arrange: inserted by the ADO.NET unit of work, so the hash column is written by hand-written SQL too
+        // Arrange: inserido pela unit of work do ADO.NET, então a coluna do hash também é gravada por SQL escrito à mão
         var user = User.Create("John", "Doe", "john@doe.com", "stored-hash").Value;
         user.GrantAdmin();
         await AddUserAsync(user);
@@ -289,8 +289,8 @@ public abstract class AdoPersistenceContract : IAsyncLifetime
         // Act
         var act = () => ado.UnitOfWork.SaveChangesAsync(default);
 
-        // Assert: the transaction was rolled back, event included (in batched mode that is
-        // XACT_ABORT's job); the aggregate keeps its event
+        // Assert: a transação foi desfeita, evento incluído (no modo em lote, isso é
+        // trabalho do XACT_ABORT); o agregado mantém o seu evento
         await act.Should().ThrowAsync<UniqueConstraintViolationException>();
         await using var readContext = _database.CreateContext();
         (await readContext.OutboxMessages.CountAsync()).Should().Be(1);

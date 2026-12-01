@@ -14,26 +14,26 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace CqrsApiExample.Api.IntegrationTests;
 
-/// <summary>The HTTP contract with the default persistence provider (EF Core).</summary>
+/// <summary>O contrato HTTP com o provider de persistência padrão (EF Core).</summary>
 [Collection(ApiCollection.Name)]
 public sealed class UsersEndpointsTests(ApiFixture api) : UsersEndpointsContract(api.Factory);
 
 /// <summary>
-///     The same HTTP contract with <c>Persistence:Provider=Ado</c>: switching the
-///     provider must not change a single status code, error code or side effect.
+///     O mesmo contrato HTTP com <c>Persistence:Provider=Ado</c>: trocar o
+///     provider não pode mudar nenhum status code, código de erro ou efeito colateral.
 /// </summary>
 [Collection(ApiCollection.Name)]
 public sealed class AdoUsersEndpointsTests(ApiFixture api) : UsersEndpointsContract(api.AdoFactory);
 
 /// <summary>
-///     Locks the HTTP contract end to end: status codes, content types,
-///     error codes and side effects. Tests share one API and database, so each
-///     one uses its own email addresses. Runs once per persistence provider.
+///     Trava o contrato HTTP de ponta a ponta: status codes, content types,
+///     códigos de erro e efeitos colaterais. Os testes dividem uma API e um banco, então cada
+///     um usa os próprios endereços de email. Roda uma vez por provider de persistência.
 /// </summary>
 public abstract class UsersEndpointsContract(ApiFactory factory)
 {
     private readonly ApiFactory _factory = factory;
-    // An administrator: listing users requires one. The rules for members are in UserAuthorizationTests.
+    // Um administrador: listar usuários exige um. As regras para membros estão no UserAuthorizationTests.
     private readonly HttpClient _client = factory.CreateAuthenticatedClient(role: UserRole.Admin);
 
     [Fact]
@@ -43,7 +43,7 @@ public abstract class UsersEndpointsContract(ApiFactory factory)
         // Act
         var response = await _client.GetAsync("/api/users");
 
-        // Assert: the seed user is the oldest, so it opens the first page
+        // Assert: a usuária do seed é a mais antiga, então abre a primeira página
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         response.Content.Headers.ContentType?.MediaType.Should().Be("application/json");
         var page = await response.Content.ReadFromJsonAsync<PagedResponse<UserResponse>>();
@@ -57,11 +57,11 @@ public abstract class UsersEndpointsContract(ApiFactory factory)
     [Trait("Category", "Integration")]
     public async Task GetUsers_Pages_Through_Every_User_Once()
     {
-        // Arrange: at least three users exist (the seed plus two)
+        // Arrange: existem pelo menos três usuários (o seed mais dois)
         await _client.PostAsJsonAsync("/api/users", new CreateUserRequest("John", "Doe", NewEmail(), "password123"));
         await _client.PostAsJsonAsync("/api/users", new CreateUserRequest("John", "Doe", NewEmail(), "password123"));
 
-        // Act: walk every page of one user each
+        // Act: percorre todas as páginas, um usuário por página
         var first = await _client.GetFromJsonAsync<PagedResponse<UserResponse>>("/api/users?page=1&pageSize=1");
         List<Guid> seen = [];
         for (var page = 1; page <= first!.TotalPages; page++)
@@ -70,7 +70,7 @@ public abstract class UsersEndpointsContract(ApiFactory factory)
             seen.AddRange(current!.Items.Select(user => user.Id));
         }
 
-        // Assert: each user appears exactly once, in creation order
+        // Assert: cada usuário aparece exatamente uma vez, na ordem de criação
         first.TotalPages.Should().Be(first.TotalCount);
         seen.Should().OnlyHaveUniqueItems().And.HaveCountGreaterThanOrEqualTo(first.TotalCount);
         var pastTheEnd = await _client.GetFromJsonAsync<PagedResponse<UserResponse>>($"/api/users?page={first.TotalPages + 1}&pageSize=1");
@@ -113,7 +113,7 @@ public abstract class UsersEndpointsContract(ApiFactory factory)
         var fetched = await _client.GetFromJsonAsync<UserResponse>(response.Headers.Location);
         fetched.Should().Be(created);
 
-        // Sent by the outbox in the background, shortly after the response.
+        // Enviado pelo outbox em segundo plano, pouco depois da resposta.
         await Eventually.AssertAsync(() =>
             _factory.Emails.Sent.Should().ContainSingle(sent => sent.To == email)
                     .Which.Subject.Should().Be("Boas-vindas!"));
@@ -123,14 +123,14 @@ public abstract class UsersEndpointsContract(ApiFactory factory)
     [Trait("Category", "Integration")]
     public async Task Welcome_Email_Is_Retried_Until_The_Email_Service_Works()
     {
-        // Arrange: the email service fails twice for this address
+        // Arrange: o serviço de email falha duas vezes para este endereço
         var email = NewEmail();
         _factory.Emails.FailFor(email, times: 2);
 
         // Act
         var response = await _client.PostAsJsonAsync("/api/users", new CreateUserRequest("John", "Doe", email, "password123"));
 
-        // Assert: the user is created right away; the email arrives after the retries
+        // Assert: o usuário é criado na hora; o email chega depois das retentativas
         response.StatusCode.Should().Be(HttpStatusCode.Created);
         await Eventually.AssertAsync(() =>
             _factory.Emails.Sent.Should().ContainSingle(sent => sent.To == email));
@@ -167,7 +167,7 @@ public abstract class UsersEndpointsContract(ApiFactory factory)
         var responses = await Task.WhenAll(Enumerable.Range(1, 10).Select(i =>
             _client.PostAsJsonAsync("/api/users", new CreateUserRequest($"Racer{i}", "Doe", email, "password123"))));
 
-        // Assert: the unique index turns the losers into 409s, never 500s
+        // Assert: o índice único transforma os perdedores em 409, nunca em 500
         responses.Select(response => response.StatusCode).Should()
                  .ContainSingle(status => status == HttpStatusCode.Created)
                  .And.OnlyContain(status => status == HttpStatusCode.Created || status == HttpStatusCode.Conflict);
@@ -235,7 +235,7 @@ public abstract class UsersEndpointsContract(ApiFactory factory)
     [Trait("Category", "Integration")]
     public async Task GetUser_Returns_404_Request_NotFound_When_Id_Is_Not_A_Guid()
     {
-        // Act: the route only matches GUIDs, so no endpoint is found
+        // Act: a rota só aceita GUIDs, então nenhum endpoint é encontrado
         var response = await _client.GetAsync("/api/users/not-a-guid");
 
         // Assert
@@ -288,7 +288,7 @@ public abstract class UsersEndpointsContract(ApiFactory factory)
     [Trait("Category", "Integration")]
     public async Task Unreadable_Json_Does_Not_Leak_Internal_Type_Names()
     {
-        // Act: a number where a string is expected
+        // Act: um número onde se espera uma string
         var response = await _client.PostAsync("/api/users",
                                                new StringContent("""{ "name": 123, "surname": "Doe", "email": "a@doe.com" }""",
                                                                  Encoding.UTF8,
@@ -317,7 +317,7 @@ public abstract class UsersEndpointsContract(ApiFactory factory)
 
     private static string NewEmail() => $"user-{Guid.NewGuid():N}@doe.com";
 
-    /// <summary>The first email arrives, and no second one follows during several outbox polls.</summary>
+    /// <summary>O primeiro email chega, e nenhum segundo vem depois durante várias consultas do outbox.</summary>
     private async Task ExactlyOneEmailAsync(string email)
     {
         await Eventually.AssertAsync(() => _factory.Emails.Sent.Count(sent => sent.To == email).Should().Be(1));

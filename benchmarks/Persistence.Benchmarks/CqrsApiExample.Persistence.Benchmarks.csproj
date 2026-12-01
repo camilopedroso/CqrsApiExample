@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    EF Core vs ADO.NET, calling the persistence implementations directly (no HTTP).
-    Run in Release (see Program.cs): dotnet run -c Release with this project.
+    EF Core vs ADO.NET, chamando as implementações de persistência diretamente (sem HTTP).
+    Rode em Release (veja o Program.cs): dotnet run -c Release com este projeto.
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>

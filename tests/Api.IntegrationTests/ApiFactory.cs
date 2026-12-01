@@ -15,21 +15,21 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CqrsApiExample.Api.IntegrationTests;
 
 /// <summary>
-///     One SQL Server container and one API for the whole assembly. Tests that
-///     need different services create their own API with <see cref="CreateFactory"/>,
-///     which still uses the same container (with a database of its own).
+///     Um container SQL Server e uma API para o assembly inteiro. Os testes que
+///     precisam de serviços diferentes criam a própria API com <see cref="CreateFactory"/>,
+///     que continua usando o mesmo container (com um banco só dela).
 /// </summary>
 public sealed class ApiFixture : IAsyncLifetime
 {
     private readonly SqlServerFixture _sqlServer = new();
 
     /// <summary>
-    ///     The API with <c>Persistence:Provider=EfCore</c>, set explicitly: appsettings.json selects
-    ///     Ado, so without it both endpoint suites would run against ADO.NET.
+    ///     A API com <c>Persistence:Provider=EfCore</c>, definido explicitamente: o appsettings.json escolhe
+    ///     Ado, então sem isso as duas suítes de endpoints rodariam contra o ADO.NET.
     /// </summary>
     public ApiFactory Factory { get; private set; } = null!;
 
-    /// <summary>The same API with <c>Persistence:Provider=Ado</c>, on a database of its own.</summary>
+    /// <summary>A mesma API com <c>Persistence:Provider=Ado</c>, num banco só dela.</summary>
     public ApiFactory AdoFactory { get; private set; } = null!;
 
     public async Task InitializeAsync()
@@ -47,9 +47,9 @@ public sealed class ApiFixture : IAsyncLifetime
     }
 
     /// <summary>
-    ///     The API as it runs in Development: migrations and seed over the admin (sa) login, the app
-    ///     itself over a least-privilege login that startup creates (a new one per factory, because
-    ///     logins are server-wide).
+    ///     A API como roda em Development: migrations e seed com o login de administrador (sa), e a
+    ///     aplicação com um login de privilégio mínimo que a inicialização cria (um novo por factory, porque
+    ///     logins valem para o servidor todo).
     /// </summary>
     public ApiFactory CreateLeastPrivilegeFactory()
     {
@@ -82,9 +82,9 @@ public sealed class ApiCollection : ICollectionFixture<ApiFixture>
 }
 
 /// <summary>
-///     Runs the real API in the Development environment, so migrations and seed
-///     are applied at startup, against its own SQL Server database, with emails
-///     captured in memory.
+///     Roda a API real no ambiente Development, então as migrations e o seed
+///     são aplicados na inicialização, contra um banco SQL Server só dela, com os emails
+///     capturados em memória.
 /// </summary>
 public sealed class ApiFactory(string connectionString,
                                Action<IServiceCollection>? configureServices = null,
@@ -93,10 +93,10 @@ public sealed class ApiFactory(string connectionString,
     public FakeEmailSender Emails { get; } = new();
 
     /// <summary>
-    ///     A client that sends a valid access token, issued directly by the API's own issuer, so a
-    ///     test that is not about authentication doesn't pay for a registration and a login.
-    ///     The token is for <paramref name="userId"/> (a random id by default: nothing checks that
-    ///     the user exists) with <paramref name="role"/>.
+    ///     Um cliente que envia um token de acesso válido, emitido direto pelo emissor da própria API, para um
+    ///     teste que não é sobre autenticação não pagar por um cadastro e um login.
+    ///     O token é para <paramref name="userId"/> (um id aleatório por padrão: nada confere se
+    ///     o usuário existe), com <paramref name="role"/>.
     /// </summary>
     public HttpClient CreateAuthenticatedClient(Guid? userId = null, UserRole role = UserRole.Member)
     {
@@ -112,12 +112,12 @@ public sealed class ApiFactory(string connectionString,
     {
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:Database", connectionString);
-        // appsettings.Development.json points Migrations at the local container; here both use the test
-        // database (CreateLeastPrivilegeFactory then gives the app a login of its own).
+        // O appsettings.Development.json aponta Migrations para o container local; aqui as duas usam o banco
+        // de teste (depois o CreateLeastPrivilegeFactory dá à aplicação um login próprio).
         builder.UseSetting("ConnectionStrings:Migrations", connectionString);
         builder.UseSetting("Logging:LogLevel:Default", "Warning");
-        // The tests share one client address (TestServer has none), so the real limits would trip
-        // them; RateLimitingTests sets low ones on purpose.
+        // Os testes dividem um único endereço de cliente (o TestServer não tem nenhum), então os limites reais
+        // os barrariam; o RateLimitingTests define limites baixos de propósito.
         builder.UseSetting("RateLimiting:Global:TokenLimit", "100000");
         builder.UseSetting("RateLimiting:Authentication:TokenLimit", "100000");
         foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
@@ -128,7 +128,7 @@ public sealed class ApiFactory(string connectionString,
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<IEmailSender>(Emails);
-            // Fast outbox, so background effects show up quickly in tests.
+            // Outbox rápido, para os efeitos em segundo plano aparecerem logo nos testes.
             services.Configure<OutboxOptions>(options =>
             {
                 options.PollingInterval = TimeSpan.FromMilliseconds(100);
@@ -147,7 +147,7 @@ public sealed class FakeEmailSender : IEmailSender
 
     public IReadOnlyCollection<(string To, string Subject)> Sent => _sent;
 
-    /// <summary>Makes the next <paramref name="times"/> sends to this address fail.</summary>
+    /// <summary>Faz os próximos <paramref name="times"/> envios para este endereço falharem.</summary>
     public void FailFor(string to, int times) => _failuresLeft[to] = times;
 
     public int FailedAttempts(string to) => _failedAttempts.GetValueOrDefault(to);

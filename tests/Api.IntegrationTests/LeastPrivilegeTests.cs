@@ -10,8 +10,8 @@ using FluentAssertions;
 namespace CqrsApiExample.Api.IntegrationTests;
 
 /// <summary>
-///     The whole API on a database login that may only read and write rows (as in Development
-///     and Docker Compose): every feature, the outbox included, works without DDL rights.
+///     A API inteira com um login de banco que só pode ler e gravar linhas (como em Development
+///     e no Docker Compose): todas as funcionalidades, incluindo o outbox, funcionam sem direitos de DDL.
 /// </summary>
 [Collection(ApiCollection.Name)]
 public sealed class LeastPrivilegeTests(ApiFixture api)
@@ -20,12 +20,12 @@ public sealed class LeastPrivilegeTests(ApiFixture api)
     [Trait("Category", "Integration")]
     public async Task Api_Works_End_To_End_On_The_Least_Privilege_Login()
     {
-        // Arrange: startup migrates and seeds as sa, then creates the application login
+        // Arrange: a inicialização aplica as migrations e o seed como sa, depois cria o login da aplicação
         await using var factory = api.CreateLeastPrivilegeFactory();
         using var client = factory.CreateClient();
         var email = $"user-{Guid.NewGuid():N}@doe.com";
 
-        // Act: registration (insert + outbox row), login (read), listing as the seeded admin
+        // Act: cadastro (insert + linha do outbox), login (leitura), listagem como a administradora do seed
         var registration = await client.PostAsJsonAsync("/api/users", new CreateUserRequest("John", "Doe", email, "password123"));
         var login = await client.PostAsJsonAsync("/api/auth/login",
                                                  new LoginRequest("jane.doe@example.com", DbInitializer.SeedUserPassword));
@@ -42,7 +42,7 @@ public sealed class LeastPrivilegeTests(ApiFixture api)
         (await list.Content.ReadFromJsonAsync<PagedResponse<UserResponse>>())!.Items
             .Should().Contain(user => user.Email == email);
 
-        // The outbox processor (UPDATE ... OUTPUT on Messaging) also runs on that login.
+        // O processor do outbox (UPDATE ... OUTPUT em Messaging) também roda com esse login.
         await Eventually.AssertAsync(() => factory.Emails.Sent.Should().Contain(sent => sent.To == email));
     }
 }

@@ -14,18 +14,18 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace CqrsApiExample.Api.IntegrationTests;
 
-/// <summary>Authentication with the default persistence provider (EF Core).</summary>
+/// <summary>Autenticação com o provider de persistência padrão (EF Core).</summary>
 [Collection(ApiCollection.Name)]
 public sealed class AuthEndpointsTests(ApiFixture api) : AuthEndpointsContract(api.Factory);
 
-/// <summary>The same authentication contract with <c>Persistence:Provider=Ado</c>.</summary>
+/// <summary>O mesmo contrato de autenticação com <c>Persistence:Provider=Ado</c>.</summary>
 [Collection(ApiCollection.Name)]
 public sealed class AdoAuthEndpointsTests(ApiFixture api) : AuthEndpointsContract(api.AdoFactory);
 
 /// <summary>
-///     Register, log in, use the token: the real flow over HTTP, and every way a token
-///     can be missing or wrong. Runs once per persistence provider (the login reads the
-///     stored hash through it).
+///     Cadastrar, fazer login, usar o token: o fluxo real por HTTP, e cada jeito em que um token
+///     pode estar ausente ou errado. Roda uma vez por provider de persistência (o login lê o
+///     hash gravado por ele).
 /// </summary>
 public abstract class AuthEndpointsContract(ApiFactory factory)
 {
@@ -43,7 +43,7 @@ public abstract class AuthEndpointsContract(ApiFactory factory)
         var registration = await _anonymous.PostAsJsonAsync("/api/users", new CreateUserRequest("John", "Doe", email, Password));
         registration.StatusCode.Should().Be(HttpStatusCode.Created);
 
-        // Act: the email is matched after normalization, like at registration
+        // Act: o email é comparado depois de normalizado, como no cadastro
         var login = await _anonymous.PostAsJsonAsync("/api/auth/login", new LoginRequest($"  {email.ToUpperInvariant()} ", Password));
 
         // Assert
@@ -72,7 +72,7 @@ public abstract class AuthEndpointsContract(ApiFactory factory)
         var login = await _anonymous.PostAsJsonAsync("/api/auth/login",
                                                      new LoginRequest("jane.doe@example.com", DbInitializer.SeedUserPassword));
 
-        // Assert: the seed user is the administrator
+        // Assert: a usuária do seed é a administradora
         login.StatusCode.Should().Be(HttpStatusCode.OK);
         var token = await login.Content.ReadFromJsonAsync<AccessTokenResponse>();
         new JsonWebToken(token!.AccessToken).GetClaim("role").Value.Should().Be("Admin");
@@ -91,7 +91,7 @@ public abstract class AuthEndpointsContract(ApiFactory factory)
         var wrongPassword = await _anonymous.PostAsJsonAsync("/api/auth/login", new LoginRequest(email, "wrong password"));
         var unknownEmail = await _anonymous.PostAsJsonAsync("/api/auth/login", new LoginRequest(NewEmail(), Password));
 
-        // Assert: nothing tells the two apart
+        // Assert: nada distingue os dois casos
         var first = await wrongPassword.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "Auth.InvalidCredentials");
         var second = await unknownEmail.ShouldBeProblemAsync(HttpStatusCode.Unauthorized, "Auth.InvalidCredentials");
         first.GetProperty("title").GetString().Should().Be(second.GetProperty("title").GetString());
@@ -159,7 +159,7 @@ public abstract class AuthEndpointsContract(ApiFactory factory)
     [Trait("Category", "Integration")]
     public async Task OpenApi_Document_Declares_The_Bearer_Scheme_On_Protected_Operations_Only()
     {
-        // Act: the document itself is anonymous
+        // Act: o próprio documento é anônimo
         var document = await _anonymous.GetFromJsonAsync<JsonElement>("/openapi/v1.json");
 
         // Assert
@@ -172,7 +172,7 @@ public abstract class AuthEndpointsContract(ApiFactory factory)
         paths.GetProperty("/api/Auth/login").GetProperty("post").TryGetProperty("security", out _).Should().BeFalse();
     }
 
-    /// <summary>A token that is right in every way except the one named by <paramref name="kind"/>.</summary>
+    /// <summary>Um token certo em tudo, menos no ponto indicado por <paramref name="kind"/>.</summary>
     private string CreateToken(string kind)
     {
         var jwt = _factory.Services.GetRequiredService<IOptions<JwtOptions>>().Value;
@@ -186,7 +186,7 @@ public abstract class AuthEndpointsContract(ApiFactory factory)
             Issuer = kind == "wrong-issuer" ? "someone-else" : jwt.Issuer,
             Audience = kind == "wrong-audience" ? "another-api" : jwt.Audience,
             Claims = new Dictionary<string, object> { [JwtRegisteredClaimNames.Sub] = Guid.NewGuid().ToString() },
-            // Expired well beyond the 30 s clock skew.
+            // Expirado bem além da tolerância de 30 s do relógio.
             IssuedAt = kind == "expired" ? now.AddHours(-2) : now,
             NotBefore = kind == "expired" ? now.AddHours(-2) : now,
             Expires = kind == "expired" ? now.AddHours(-1) : now.AddMinutes(5),

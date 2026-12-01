@@ -8,8 +8,8 @@ using Microsoft.Data.SqlClient;
 namespace CqrsApiExample.Infrastructure.IntegrationTests.Persistence;
 
 /// <summary>
-///     The API's database login (a member of cqrs_api_app_role, created by the migrations) can
-///     read and write rows in its own schemas, and nothing else.
+///     O login de banco da API (membro de cqrs_api_app_role, criado pelas migrations) pode
+///     ler e gravar linhas nos próprios schemas, e nada mais.
 /// </summary>
 [Collection(SqlServerCollection.Name)]
 public sealed class LeastPrivilegeTests(SqlServerFixture sqlServer) : IAsyncLifetime
@@ -21,7 +21,7 @@ public sealed class LeastPrivilegeTests(SqlServerFixture sqlServer) : IAsyncLife
     {
         await _database.CreateAsync();
 
-        // A login of its own per test: logins are server-wide and the container is shared.
+        // Um login próprio por teste: logins valem para o servidor todo e o container é compartilhado.
         _applicationConnectionString = new SqlConnectionStringBuilder(_database.ConnectionString)
         {
             UserID = $"app_{Guid.NewGuid():N}",
@@ -37,14 +37,14 @@ public sealed class LeastPrivilegeTests(SqlServerFixture sqlServer) : IAsyncLife
     [Trait("Category", "Persistence")]
     public async Task Application_Login_Can_Write_And_Read_Users_And_Outbox_Rows()
     {
-        // Arrange: the ADO.NET provider on the restricted login
+        // Arrange: o provider ADO.NET com o login restrito
         var connections = new SqlConnectionFactory(_applicationConnectionString);
         var changes = new AdoChangeSet();
         var repository = new AdoUserRepository(connections, changes);
         var unitOfWork = new AdoUnitOfWork(connections, changes, _database.Clock, _database.CurrentUser);
         var user = User.Create("John", "Doe", "john@doe.com", "hashed-password").Value;
 
-        // Act: Accounts (the user) and Messaging (its outbox row) in one transaction
+        // Act: Accounts (o usuário) e Messaging (sua linha do outbox) numa só transação
         repository.Add(user);
         await unitOfWork.SaveChangesAsync(default);
         var page = await new AdoUserQueries(connections).GetPageAsync(1, 10, default);
@@ -67,7 +67,7 @@ public sealed class LeastPrivilegeTests(SqlServerFixture sqlServer) : IAsyncLife
         // Act
         var act = () => ScalarAsync(sql);
 
-        // Assert: SQL Server refuses with a permission error, whatever the statement
+        // Assert: o SQL Server recusa com um erro de permissão, qualquer que seja o comando
         await act.Should().ThrowAsync<SqlException>();
     }
 
@@ -75,11 +75,11 @@ public sealed class LeastPrivilegeTests(SqlServerFixture sqlServer) : IAsyncLife
     [Trait("Category", "Persistence")]
     public async Task EnsureAsync_Is_Idempotent_And_Skips_The_Migrations_Login()
     {
-        // Act: a second run, and a run where the API uses the migrations login itself
+        // Act: uma segunda execução, e uma em que a própria API usa o login das migrations
         await DevelopmentDatabaseLogin.EnsureAsync(_database.ConnectionString, _applicationConnectionString, default);
         await DevelopmentDatabaseLogin.EnsureAsync(_database.ConnectionString, _database.ConnectionString, default);
 
-        // Assert: still exactly one member in the role
+        // Assert: continua exatamente um membro no papel
         await using var connection = new SqlConnection(_database.ConnectionString);
         await connection.OpenAsync();
         await using var command = new SqlCommand(

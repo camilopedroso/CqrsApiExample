@@ -12,9 +12,9 @@ using Microsoft.EntityFrameworkCore;
 namespace CqrsApiExample.Infrastructure.IntegrationTests.Persistence;
 
 /// <summary>
-///     Runs against a real SQL Server (Testcontainers) with the migrations
-///     applied, so mapping, unique index and interceptors are all exercised.
-///     Every test gets its own database.
+///     Roda contra um SQL Server real (Testcontainers) com as migrations
+///     aplicadas, então o mapeamento, o índice único e os interceptors são todos exercitados.
+///     Cada teste recebe o próprio banco.
 /// </summary>
 [Collection(SqlServerCollection.Name)]
 public sealed class PersistenceTests(SqlServerFixture sqlServer) : IAsyncLifetime
@@ -53,7 +53,7 @@ public sealed class PersistenceTests(SqlServerFixture sqlServer) : IAsyncLifetim
     [Trait("Category", "Persistence")]
     public async Task SaveChanges_Should_Record_Who_Created_The_User()
     {
-        // Arrange: one save while signed in, one anonymous (a self-registration)
+        // Arrange: uma gravação com alguém autenticado, outra anônima (um autocadastro)
         var adminId = Guid.NewGuid();
         var byAdmin = User.Create("John", "Doe", "john@doe.com", "hashed-password").Value;
         var anonymous = User.Create("Jane", "Doe", "jane@doe.com", "hashed-password").Value;
@@ -172,7 +172,7 @@ public sealed class PersistenceTests(SqlServerFixture sqlServer) : IAsyncLifetim
         // Act
         var act = () => _database.CreateUnitOfWork(otherContext).SaveChangesAsync(default);
 
-        // Assert: the rejected user's event was rolled back with it
+        // Assert: o evento do usuário rejeitado foi desfeito junto com ele
         await act.Should().ThrowAsync<UniqueConstraintViolationException>();
         await using var readContext = _database.CreateContext();
         (await readContext.OutboxMessages.CountAsync()).Should().Be(1);

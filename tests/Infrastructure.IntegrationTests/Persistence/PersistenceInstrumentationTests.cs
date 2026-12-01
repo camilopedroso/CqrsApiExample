@@ -13,7 +13,7 @@ using Moq;
 
 namespace CqrsApiExample.Infrastructure.IntegrationTests.Persistence;
 
-/// <summary>No database: the decorators time a stubbed provider.</summary>
+/// <summary>Sem banco: os decorators medem um provider simulado.</summary>
 public sealed class PersistenceInstrumentationTests : IDisposable
 {
     private readonly FakeLogger<PersistenceInstrumentation> _logger = new();
@@ -95,8 +95,8 @@ public sealed class PersistenceInstrumentationTests : IDisposable
         return new UserQueriesInstrumentationDecorator(_inner.Object, instrumentation);
     }
 
-    // The meter is static, so tests running in parallel record into the same instrument:
-    // keep only the measurements of the operations this class calls on its own stub.
+    // O meter é estático, então testes rodando em paralelo registram no mesmo instrumento:
+    // fica só com as medições das operações que esta classe chama no próprio stub.
     private IEnumerable<CollectedMeasurement<double>> OwnMeasurements() =>
         _metrics.GetMeasurementSnapshot()
                 .Where(measurement => measurement.Tags.TryGetValue("operation", out var operation)

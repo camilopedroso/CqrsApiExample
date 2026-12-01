@@ -10,14 +10,14 @@ using Microsoft.EntityFrameworkCore;
 namespace CqrsApiExample.Persistence.Benchmarks;
 
 /// <summary>
-///     The read side and the duplicate-email check, against a database seeded
-///     with <see cref="BenchmarkDatabase.SeededUsers"/> users. Each EF Core
-///     call gets a new <see cref="ApplicationDbContext"/>, as each HTTP request
-///     does in the API.
+///     O lado de leitura e a checagem de email duplicado, contra um banco com
+///     <see cref="BenchmarkDatabase.SeededUsers"/> usuários de seed. Cada chamada
+///     do EF Core recebe um <see cref="ApplicationDbContext"/> novo, como cada requisição
+///     HTTP recebe na API.
 /// </summary>
 public class ReadBenchmarks
 {
-    // The largest page the API allows, so the list read still maps as many rows as it can.
+    // A maior página que a API permite, para a leitura da lista mapear o máximo de linhas possível.
     private const int PageSize = PagedResult<UserDto>.MaxPageSize;
 
     private DbContextOptions<ApplicationDbContext> _efCoreOptions = null!;

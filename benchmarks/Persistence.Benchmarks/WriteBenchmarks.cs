@@ -9,11 +9,11 @@ using Microsoft.EntityFrameworkCore;
 namespace CqrsApiExample.Persistence.Benchmarks;
 
 /// <summary>
-///     What <c>CreateUserCommandHandler</c> does after validation: add a new user
-///     and commit it with its <c>UserCreatedDomainEvent</c> outbox row, in one
-///     transaction. Both sides pay the same <see cref="User.Create"/> cost. ADO.NET
-///     runs in both <see cref="AdoWriteMode"/>s: one batched command (one round
-///     trip) or one command per statement (BEGIN, two INSERTs, COMMIT).
+///     O que o <c>CreateUserCommandHandler</c> faz depois da validação: adiciona um usuário novo
+///     e o confirma com a linha do outbox do <c>UserCreatedDomainEvent</c>, numa só
+///     transação. Os dois lados pagam o mesmo custo de <see cref="User.Create"/>. O ADO.NET
+///     roda nos dois <see cref="AdoWriteMode"/>s: um comando em lote (uma ida e
+///     volta) ou um comando por instrução (BEGIN, dois INSERTs, COMMIT).
 /// </summary>
 public class WriteBenchmarks
 {

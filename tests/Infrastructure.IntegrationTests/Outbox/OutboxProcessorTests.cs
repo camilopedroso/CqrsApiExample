@@ -15,9 +15,9 @@ using Microsoft.Extensions.Options;
 namespace CqrsApiExample.Infrastructure.IntegrationTests.Outbox;
 
 /// <summary>
-///     The outbox against a real SQL Server: messages are written by the unit of
-///     work exactly as in production, then handled by the processor while the
-///     test controls the clock and the handlers' behaviour.
+///     O outbox contra um SQL Server real: as mensagens são gravadas pela unit of
+///     work exatamente como em produção, e depois tratadas pelo processor enquanto o
+///     teste controla o relógio e o comportamento dos handlers.
 /// </summary>
 [Collection(SqlServerCollection.Name)]
 public sealed class OutboxProcessorTests(SqlServerFixture sqlServer) : IAsyncLifetime
@@ -36,7 +36,7 @@ public sealed class OutboxProcessorTests(SqlServerFixture sqlServer) : IAsyncLif
     [Trait("Category", "Outbox")]
     public async Task Pending_Message_Is_Handled_Once_And_Marked_As_Processed()
     {
-        // Arrange: a committed change whose event was never handled (e.g. the process stopped)
+        // Arrange: uma alteração confirmada cujo evento nunca foi tratado (por exemplo, o processo parou)
         var user = await AddUserAsync("john@doe.com");
 
         // Act
@@ -64,7 +64,7 @@ public sealed class OutboxProcessorTests(SqlServerFixture sqlServer) : IAsyncLif
         await AddUserAsync("john@doe.com");
         _flaky.FailuresLeft = 2;
 
-        // Act & Assert: first failure, retried after the base delay
+        // Act & Assert: primeira falha, nova tentativa depois da espera base
         await ProcessBatchAsync(_flaky);
         var message = await SingleMessageAsync();
         message.Attempts.Should().Be(1);
@@ -74,13 +74,13 @@ public sealed class OutboxProcessorTests(SqlServerFixture sqlServer) : IAsyncLif
 
         (await ProcessBatchAsync(_flaky)).Should().Be(0, "the message is not due yet");
 
-        // second failure: the delay doubles
+        // segunda falha: a espera dobra
         _database.Clock.Advance(_options.BaseRetryDelay);
         await ProcessBatchAsync(_flaky);
         (await SingleMessageAsync()).NextAttemptAt
             .Should().Be((_database.Clock.Now + 2 * _options.BaseRetryDelay).UtcDateTime);
 
-        // third attempt succeeds
+        // a terceira tentativa dá certo
         _database.Clock.Advance(2 * _options.BaseRetryDelay);
         await ProcessBatchAsync(_flaky);
         message = await SingleMessageAsync();
@@ -104,7 +104,7 @@ public sealed class OutboxProcessorTests(SqlServerFixture sqlServer) : IAsyncLif
         _database.Clock.Advance(_options.BaseRetryDelay);
         await ProcessBatchAsync(_reliable, _flaky);
 
-        // Assert: the reliable handler (e.g. an email) is not repeated because the other one failed
+        // Assert: o handler que funcionou (por exemplo, um email) não é repetido porque o outro falhou
         _reliable.Handled.Should().HaveCount(1);
         _flaky.Calls.Should().Be(2);
         (await SingleMessageAsync()).ProcessedAt.Should().NotBeNull();
@@ -126,7 +126,7 @@ public sealed class OutboxProcessorTests(SqlServerFixture sqlServer) : IAsyncLif
         _database.Clock.Advance(TimeSpan.FromDays(1));
         var claimedAfterGivingUp = await ProcessBatchAsync(_flaky);
 
-        // Assert: kept with its error for diagnosis (dead letter), never claimed again
+        // Assert: guardada com o seu erro para diagnóstico (dead letter), nunca mais reservada
         claimedAfterGivingUp.Should().Be(0);
         var message = await SingleMessageAsync();
         message.Attempts.Should().Be(2);
@@ -140,7 +140,7 @@ public sealed class OutboxProcessorTests(SqlServerFixture sqlServer) : IAsyncLif
     [Trait("Category", "Outbox")]
     public async Task Message_Leased_By_A_Processor_That_Died_Is_Picked_Up_When_The_Lease_Expires()
     {
-        // Arrange: a processor claimed the message and stopped before finishing
+        // Arrange: um processor reservou a mensagem e parou antes de terminar
         await AddUserAsync("john@doe.com");
         await using (var context = _database.CreateContext())
         {
@@ -164,7 +164,7 @@ public sealed class OutboxProcessorTests(SqlServerFixture sqlServer) : IAsyncLif
     [Trait("Category", "Outbox")]
     public async Task Concurrent_Processors_Never_Handle_The_Same_Message()
     {
-        // Arrange: like two API instances working on the same outbox
+        // Arrange: como duas instâncias da API trabalhando no mesmo outbox
         const int users = 12;
         for (var i = 0; i < users; i++)
         {

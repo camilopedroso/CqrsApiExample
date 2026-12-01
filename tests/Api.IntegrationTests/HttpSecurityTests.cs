@@ -12,8 +12,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CqrsApiExample.Api.IntegrationTests;
 
 /// <summary>
-///     The HTTP-level protections: security headers on every response, CORS for configured
-///     origins only, and rate limits that answer 429 with Retry-After.
+///     As proteções no nível HTTP: headers de segurança em toda resposta, CORS só para as origens
+///     configuradas, e limites de requisições que respondem 429 com Retry-After.
 /// </summary>
 [Collection(ApiCollection.Name)]
 public sealed class HttpSecurityTests(ApiFixture api)
@@ -43,7 +43,7 @@ public sealed class HttpSecurityTests(ApiFixture api)
     [Trait("Category", "Integration")]
     public async Task Security_Headers_Survive_An_Unexpected_Error()
     {
-        // Arrange: the exception handler clears the response headers before writing the 500
+        // Arrange: o handler de exceções limpa os headers da resposta antes de escrever o 500
         await using var factory = api.CreateFactory(services =>
             services.AddScoped<IUserQueries, ThrowingQueries>());
         using var client = factory.CreateAuthenticatedClient(role: UserRole.Admin);
@@ -63,7 +63,7 @@ public sealed class HttpSecurityTests(ApiFixture api)
         // Arrange
         using var client = api.Factory.CreateClient();
 
-        // Act: the page needs its scripts
+        // Act: a página precisa dos seus scripts
         var response = await client.GetAsync("/swagger/index.html");
 
         // Assert
@@ -108,7 +108,7 @@ public sealed class HttpSecurityTests(ApiFixture api)
     [Trait("Category", "Integration")]
     public async Task Login_Is_Rate_Limited_With_A_Problem_And_Retry_After()
     {
-        // Arrange: a burst of two attempts, then one a minute
+        // Arrange: uma rajada de duas tentativas, depois uma por minuto
         await using var factory = api.CreateFactory(settings: new Dictionary<string, string?>
         {
             ["RateLimiting:Authentication:TokenLimit"] = "2",
@@ -122,7 +122,7 @@ public sealed class HttpSecurityTests(ApiFixture api)
         var second = await client.PostAsJsonAsync("/api/auth/login", attempt);
         var third = await client.PostAsJsonAsync("/api/auth/login", attempt);
 
-        // Assert: the third never reaches the password hasher
+        // Assert: a terceira nunca chega ao hasher de senhas
         first.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         second.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         await third.ShouldBeProblemAsync(HttpStatusCode.TooManyRequests, "Request.TooManyRequests");
@@ -133,7 +133,7 @@ public sealed class HttpSecurityTests(ApiFixture api)
     [Trait("Category", "Integration")]
     public async Task Global_Limit_Counts_Requests_Per_User()
     {
-        // Arrange: a burst of three requests, then one a minute, for everyone
+        // Arrange: uma rajada de três requisições, depois uma por minuto, para todo mundo
         await using var factory = api.CreateFactory(settings: new Dictionary<string, string?>
         {
             ["RateLimiting:Global:TokenLimit"] = "3",
@@ -152,7 +152,7 @@ public sealed class HttpSecurityTests(ApiFixture api)
         var overLimit = await busy.GetAsync("/api/users");
         var otherUser = await other.GetAsync("/api/users");
 
-        // Assert: one user's burst doesn't spend another user's requests
+        // Assert: a rajada de um usuário não gasta as requisições de outro
         overLimit.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
         otherUser.StatusCode.Should().Be(HttpStatusCode.OK);
     }

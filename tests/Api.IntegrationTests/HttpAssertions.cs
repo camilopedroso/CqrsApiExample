@@ -8,8 +8,8 @@ namespace CqrsApiExample.Api.IntegrationTests;
 internal static class HttpAssertions
 {
     /// <summary>
-    ///     Asserts the status code, that the body is ProblemDetails
-    ///     (<c>application/problem+json</c>) and returns it parsed.
+    ///     Confere o status code e que o corpo é um ProblemDetails
+    ///     (<c>application/problem+json</c>), e o devolve já lido.
     /// </summary>
     public static async Task<JsonElement> ShouldBeProblemAsync(this HttpResponseMessage response,
                                                                HttpStatusCode expectedStatus,

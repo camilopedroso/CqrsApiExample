@@ -33,7 +33,7 @@ public class JwtAccessTokenIssuerTests
         // Act
         var accessToken = issuer.Issue(new UserCredentialsDto(userId, "unused-hash", UserRole.Admin));
 
-        // Assert: valid for the configured issuer, audience and key, at the issuing instant
+        // Assert: válido para o issuer, a audience e a chave configurados, no instante da emissão
         accessToken.ExpiresIn.Should().Be(TimeSpan.FromMinutes(15));
         var validation = await new JsonWebTokenHandler().ValidateTokenAsync(accessToken.AccessToken,
                                                                             ValidationParameters(at: TestDatabase.Start));
@@ -52,7 +52,7 @@ public class JwtAccessTokenIssuerTests
     [Trait("Category", "Authentication")]
     public void AddInfrastructure_Should_Reject_A_Missing_Or_Short_Signing_Key()
     {
-        // Arrange: appsettings.json has no key on purpose
+        // Arrange: o appsettings.json não tem chave de propósito
         using var provider = BuildProvider(new Dictionary<string, string?>
         {
             ["Jwt:Issuer"] = "issuer",
