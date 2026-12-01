@@ -20,21 +20,21 @@ using Microsoft.Net.Http.Headers;
 namespace CqrsApiExample.Api;
 
 /// <summary>
-///     Registers the presentation layer (ASP.NET Core): controllers, the shape of every
-///     error response (ProblemDetails with <c>errorCodes</c>) and the OpenAPI document.
+///     Registra a camada de apresentação (ASP.NET Core): os controllers, o formato de toda
+///     resposta de erro (ProblemDetails com <c>errorCodes</c>) e o documento OpenAPI.
 /// </summary>
 /// <remarks>
-///     Called first in <c>Program.cs</c>:
+///     Chamado primeiro no <c>Program.cs</c>:
 ///     <c>AddPresentation().AddApplication().AddInfrastructure().AddPersistence(config)</c>.
-///     The middleware that uses these services (<c>UseExceptionHandler</c>,
-///     <c>UseStatusCodePages</c>, <c>MapOpenApi</c>) is configured in <c>Program.cs</c>.
+///     Os middlewares que usam estes serviços (<c>UseExceptionHandler</c>,
+///     <c>UseStatusCodePages</c>, <c>MapOpenApi</c>) são configurados no <c>Program.cs</c>.
 /// </remarks>
 public static class DependencyInjection
 {
-    // ProblemDetails extension that carries the error codes on every problem response.
+    // Extensão do ProblemDetails que leva os códigos de erro em toda resposta de problema.
     private const string ErrorCodesKey = "errorCodes";
 
-    // Configuration key of the browser origins allowed by CORS (an array).
+    // Chave de configuração das origens de navegador permitidas pelo CORS (um array).
     private const string AllowedOriginsKey = "Cors:AllowedOrigins";
 
     public static IServiceCollection AddPresentation(this IServiceCollection services)
@@ -45,8 +45,8 @@ public static class DependencyInjection
         AddRateLimiting(services);
         AddCors(services);
 
-        // The OpenAPI document; Program.cs maps it (/openapi/v1.json) and the Swagger UI in Development.
-        // The transformers describe the bearer token, so Swagger UI shows an "Authorize" button.
+        // O documento OpenAPI; o Program.cs o mapeia (/openapi/v1.json), e o Swagger UI em Development.
+        // Os transformers descrevem o token bearer, para o Swagger UI mostrar um botão "Authorize".
         services.AddOpenApi(options =>
         {
             options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
@@ -57,10 +57,10 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    ///     Requests per client, in token buckets (<see cref="RateLimitingOptions"/>, section <c>RateLimiting</c>):
-    ///     a generous global limit per user or IP, and a strict one per IP on login and registration
-    ///     (<c>[EnableRateLimiting(RateLimitingPolicies.Authentication)]</c>). Over the limit: 429 with
-    ///     <c>Retry-After</c>, and a ProblemDetails body with <c>Request.TooManyRequests</c>.
+    ///     Requisições por cliente, em token buckets (<see cref="RateLimitingOptions"/>, seção <c>RateLimiting</c>):
+    ///     um limite global generoso por usuário ou IP, e um rígido por IP no login e no cadastro
+    ///     (<c>[EnableRateLimiting(RateLimitingPolicies.Authentication)]</c>). Acima do limite: 429 com
+    ///     <c>Retry-After</c>, e um corpo ProblemDetails com <c>Request.TooManyRequests</c>.
     /// </summary>
     private static void AddRateLimiting(IServiceCollection services)
     {
@@ -69,60 +69,60 @@ public static class DependencyInjection
 
         services.AddRateLimiter(_ => { });
 
-        // Configured from RateLimitingOptions when first used, so tests can change the limits.
+        // Configurado a partir de RateLimitingOptions no primeiro uso, para os testes poderem mudar os limites.
         services.AddOptions<RateLimiterOptions>()
                 .Configure<IOptions<RateLimitingOptions>>(ConfigureRateLimiter);
 
-        // Runs once, when the rate limiting middleware is built at startup, not at registration: by
-        // then the configuration, test overrides included, is final.
+        // Roda uma vez, quando o middleware de rate limiting é montado na inicialização, e não no registro:
+        // a essa altura a configuração, incluindo o que os testes sobrescrevem, já é a final.
         static void ConfigureRateLimiter(
             RateLimiterOptions limiter,
             IOptions<RateLimitingOptions> rateLimitingOptions)
         {
-            // The limits from the RateLimiting section, turned into the limiter's own options once here,
-            // so the partition functions below don't rebuild them on every request.
+            // Os limites da seção RateLimiting, convertidos aqui, uma vez, nas opções do próprio limiter,
+            // para as funções de partição abaixo não os remontarem a cada requisição.
             RateLimitingOptions limits = rateLimitingOptions.Value;
             TokenBucketRateLimiterOptions globalLimit = limits.Global.ToLimiterOptions();
             TokenBucketRateLimiterOptions authenticationLimit = limits.Authentication.ToLimiterOptions();
 
-            // A refused request gets 429 (the default is 503, which would blame the server), and
-            // OnRejected adds Retry-After. The body stays empty: UseStatusCodePages fills it in.
+            // Uma requisição recusada recebe 429 (o padrão é 503, que culparia o servidor), e o
+            // OnRejected adiciona o Retry-After. O corpo fica vazio: o UseStatusCodePages o preenche.
             limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             limiter.OnRejected = RateLimitRejection.OnRejectedAsync;
 
-            // The global limiter sees every request, endpoint policy or not. "Partitioned" means one
-            // token bucket per key (per user or IP), so one busy client never spends another's tokens.
+            // O limiter global vê toda requisição, com política no endpoint ou não. "Particionado" quer dizer
+            // um token bucket por chave (por usuário ou IP), então um cliente ocupado nunca gasta os tokens de outro.
             PartitionedRateLimiter<HttpContext> globalLimiter =
                 PartitionedRateLimiter.Create<HttpContext, string>(GlobalPartition);
             limiter.GlobalLimiter = globalLimiter;
 
-            // A named policy, applied only where [EnableRateLimiting(RateLimitingPolicies.Authentication)]
-            // is (login and registration). It adds to the global limit: a request there needs a token
-            // from both buckets.
+            // Uma política nomeada, aplicada só onde há [EnableRateLimiting(RateLimitingPolicies.Authentication)]
+            // (login e cadastro). Ela soma ao limite global: uma requisição ali precisa de um token
+            // dos dois buckets.
             limiter.AddPolicy(RateLimitingPolicies.Authentication, AuthenticationPartition);
 
-            // Picks the bucket of a request for the global limit. UseRateLimiter runs after
-            // UseAuthentication, so context.User already holds the token's claims here.
+            // Escolhe o bucket de uma requisição no limite global. O UseRateLimiter roda depois do
+            // UseAuthentication, então aqui o context.User já tem as claims do token.
             RateLimitPartition<string> GlobalPartition(HttpContext context)
             {
-                // A signed-in user keeps one bucket whatever address they call from. An anonymous
-                // client can only be told apart by its IP address. The prefixes keep the two kinds
-                // of key from ever colliding.
+                // Um usuário autenticado mantém um único bucket, de qualquer endereço que chame. Um
+                // cliente anônimo só pode ser distinguido pelo endereço IP. Os prefixos impedem que os
+                // dois tipos de chave colidam.
                 string? userId = context.User.FindFirstValue(AccessTokenClaims.Subject);
                 string address = ClientAddress(context);
                 string key = userId is null ? $"ip:{address}" : $"user:{userId}";
 
-                // The factory (_ => globalLimit) runs only the first time a key is seen; after that
-                // the same bucket is reused. A bucket that refilled completely is idle, and the
-                // partitioned limiter drops it, so memory follows the active clients only.
+                // A factory (_ => globalLimit) só roda na primeira vez que uma chave aparece; depois
+                // o mesmo bucket é reaproveitado. Um bucket que encheu por completo está ocioso, e o
+                // limiter particionado o descarta, então a memória acompanha só os clientes ativos.
                 RateLimitPartition<string> partition =
                     RateLimitPartition.GetTokenBucketLimiter(key, _ => globalLimit);
 
                 return partition;
             }
 
-            // Picks the bucket of a request to login or registration: always by IP address, never
-            // by user, because whoever guesses passwords has no token yet.
+            // Escolhe o bucket de uma requisição de login ou cadastro: sempre pelo endereço IP, nunca
+            // pelo usuário, porque quem tenta adivinhar senhas ainda não tem token.
             RateLimitPartition<string> AuthenticationPartition(HttpContext context)
             {
                 string key = ClientAddress(context);
@@ -134,20 +134,20 @@ public static class DependencyInjection
             }
         }
 
-        // No address in tests (TestServer): all such requests share one partition.
+        // Sem endereço nos testes (TestServer): todas essas requisições dividem uma partição.
         static string ClientAddress(HttpContext context) =>
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
     }
 
     /// <summary>
-    ///     Which browser origins may call the API (<c>Cors:AllowedOrigins</c>, an array; none by default).
-    ///     Only what a client needs: GET and POST, the <c>Authorization</c> and <c>Content-Type</c> headers,
-    ///     and reading <c>Location</c> and <c>Retry-After</c>. No credentials (cookies): the token travels
-    ///     in a header, so it is never sent by the browser on its own.
+    ///     Quais origens de navegador podem chamar a API (<c>Cors:AllowedOrigins</c>, um array; nenhuma por padrão).
+    ///     Só o que um cliente precisa: GET e POST, os headers <c>Authorization</c> e <c>Content-Type</c>,
+    ///     e a leitura de <c>Location</c> e <c>Retry-After</c>. Sem credenciais (cookies): o token vai
+    ///     num header, então o navegador nunca o envia por conta própria.
     /// </summary>
     /// <remarks>
-    ///     CORS only tells browsers what they may read; it protects nothing from other clients. With
-    ///     no origins configured, browsers on other sites simply can't call the API.
+    ///     O CORS só diz aos navegadores o que eles podem ler; não protege nada contra outros clientes.
+    ///     Sem origens configuradas, navegadores em outros sites simplesmente não conseguem chamar a API.
     /// </remarks>
     private static void AddCors(IServiceCollection services)
     {
@@ -169,24 +169,24 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    ///     JWT bearer tokens, validated with the same <c>Jwt</c> settings the Infrastructure issues
-    ///     them with, and a fallback policy that makes every endpoint require a valid token unless it
-    ///     says <c>[AllowAnonymous]</c>: a new endpoint is protected by default, not by remembering.
+    ///     Tokens JWT bearer, validados com as mesmas configurações <c>Jwt</c> com que a Infrastructure
+    ///     os emite, e uma política fallback que faz todo endpoint exigir um token válido, a menos que
+    ///     diga <c>[AllowAnonymous]</c>: um endpoint novo nasce protegido, sem depender de alguém lembrar.
     /// </summary>
     /// <remarks>
-    ///     A request without a valid token never reaches a controller: the authorization middleware
-    ///     answers 401 with an empty body and a <c>WWW-Authenticate</c> header, and
-    ///     <c>UseStatusCodePages</c> turns it into a ProblemDetails with <c>Request.Unauthorized</c>.
-    ///     Which user may see which data is not decided here but in the Application
-    ///     (<c>AuthorizationDecorator</c>), from the <see cref="ICurrentUser"/> registered below.
+    ///     Uma requisição sem token válido nunca chega a um controller: o middleware de autorização
+    ///     responde 401 com o corpo vazio e um header <c>WWW-Authenticate</c>, e o
+    ///     <c>UseStatusCodePages</c> o transforma num ProblemDetails com <c>Request.Unauthorized</c>.
+    ///     Qual usuário pode ver quais dados não é decidido aqui, e sim na Application
+    ///     (<c>AuthorizationDecorator</c>), a partir do <see cref="ICurrentUser"/> registrado abaixo.
     /// </remarks>
     private static void AddAuthentication(IServiceCollection services)
     {
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 .AddJwtBearer();
 
-        // Configured from JwtOptions (bound and validated by AddInfrastructure) when first used,
-        // so tests can change the settings after AddPresentation runs.
+        // Configurado a partir de JwtOptions (lido e validado pelo AddInfrastructure) no primeiro uso,
+        // para os testes poderem mudar as configurações depois que o AddPresentation roda.
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
                 .Configure<IOptions<JwtOptions>>(ConfigureJwtBearer);
 
@@ -197,10 +197,10 @@ public static class DependencyInjection
         services.AddAuthorizationBuilder()
                 .SetFallbackPolicy(requireAuthenticatedUser);
 
-        // The Application's view of the caller (AuthorizationDecorator and the audit fields read it),
-        // built from the token. A singleton: it holds no state and reads the ambient HttpContext on each
-        // access, so the singleton audit interceptor can depend on it. Registered before
-        // AddInfrastructure, whose anonymous fallback (TryAdd) then stays out.
+        // Como a Application enxerga quem chama (o AuthorizationDecorator e os campos de auditoria o leem),
+        // montado a partir do token. Um singleton: não guarda estado e lê o HttpContext do ambiente a cada
+        // acesso, então o interceptor de auditoria (singleton) pode depender dele. Registrado antes do
+        // AddInfrastructure, cujo fallback anônimo (TryAdd) então fica de fora.
         services.AddHttpContextAccessor();
         services.AddSingleton<ICurrentUser, HttpContextCurrentUser>();
 
@@ -209,8 +209,8 @@ public static class DependencyInjection
             JwtOptions jwt = jwtOptions.Value;
             SymmetricSecurityKey signingKey = jwt.CreateSigningKey();
 
-            // Keeps the claim names as they are in the token ("sub"), instead of renaming them to
-            // the long WS-* URIs (http://schemas.xmlsoap.org/.../nameidentifier).
+            // Mantém os nomes das claims como estão no token ("sub"), em vez de renomeá-los para
+            // as URIs longas do WS-* (http://schemas.xmlsoap.org/.../nameidentifier).
             bearer.MapInboundClaims = false;
 
             bearer.TokenValidationParameters = new TokenValidationParameters
@@ -218,21 +218,21 @@ public static class DependencyInjection
                 ValidIssuer = jwt.Issuer,
                 ValidAudience = jwt.Audience,
                 IssuerSigningKey = signingKey,
-                // Only the algorithm the issuer uses: a token signed any other way (or "none") is rejected.
+                // Só o algoritmo que o emissor usa: um token assinado de qualquer outro jeito (ou "none") é rejeitado.
                 ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
-                // Tolerance for clocks that disagree a little; the default (5 min) would stretch
-                // every token's lifetime by that much.
+                // Tolerância para relógios que discordam um pouco; o padrão (5 min) esticaria
+                // a validade de todo token nesse tanto.
                 ClockSkew = TimeSpan.FromSeconds(30),
                 NameClaimType = AccessTokenClaims.Subject,
-                // ClaimsPrincipal.IsInRole (and [Authorize(Roles = ...)]) read this claim.
+                // O ClaimsPrincipal.IsInRole (e o [Authorize(Roles = ...)]) leem esta claim.
                 RoleClaimType = AccessTokenClaims.Role
             };
         }
     }
 
     /// <summary>
-    ///     Controllers, configured so that bad input always reaches the client in the same
-    ///     ValidationProblemDetails shape, with error codes.
+    ///     Os controllers, configurados para uma entrada inválida sempre chegar ao cliente no mesmo
+    ///     formato ValidationProblemDetails, com códigos de erro e textos em português.
     /// </summary>
     private static void AddControllers(IServiceCollection services)
     {
@@ -240,57 +240,67 @@ public static class DependencyInjection
                 .ConfigureApiBehaviorOptions(ConfigureApiBehavior)
                 .AddJsonOptions(ConfigureJson);
 
-        // Missing/null fields must reach the FluentValidation pipeline, which answers with the
-        // domain error codes; otherwise MVC rejects non-nullable strings first, in another format.
-        static void ConfigureMvc(MvcOptions options) =>
+        static void ConfigureMvc(MvcOptions options)
+        {
+            // Campos ausentes/nulos precisam chegar ao pipeline do FluentValidation, que responde com os
+            // códigos de erro do domínio; senão o MVC rejeita antes as strings não anuláveis, em outro formato.
             options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
 
-        // Input MVC cannot bind at all (e.g. malformed JSON) is answered by InvalidRequestResponse,
-        // in the same shape as the validation errors and with the code Request.Invalid.
+            // As mensagens do model binding (corpo vazio, valor que não converte para o tipo...) em português.
+            FrameworkMessages.Apply(options.ModelBindingMessageProvider);
+        }
+
+        // Uma entrada que o MVC nem consegue ler (por exemplo, JSON malformado) é respondida pelo
+        // InvalidRequestResponse, no mesmo formato dos erros de validação e com o código Request.Invalid.
         static void ConfigureApiBehavior(ApiBehaviorOptions options) =>
             options.InvalidModelStateResponseFactory = InvalidRequestResponse.Create;
 
-        // JSON parser messages can name internal types ("could not be converted to
-        // CqrsApiExample.Contracts..."); clients get a generic message under the JSON path instead.
+        // As mensagens do leitor de JSON podem citar tipos internos ("could not be converted to
+        // CqrsApiExample.Contracts..."); em vez delas, o cliente recebe uma mensagem genérica sob o caminho do JSON.
         static void ConfigureJson(JsonOptions options) =>
             options.AllowInputFormatterExceptionMessages = false;
     }
 
     /// <summary>
-    ///     Every error response is a ProblemDetails with <c>errorCodes</c>, whoever writes it:
-    ///     a controller, the framework or the global exception handler.
+    ///     Toda resposta de erro é um ProblemDetails com <c>errorCodes</c>, quem quer que a escreva:
+    ///     um controller, o framework ou o handler global de exceções.
     /// </summary>
     private static void AddErrorResponses(IServiceCollection services)
     {
-        // Problems written by MVC (controllers, 415...): adds errorCodes and traceId.
+        // Problemas escritos pelo MVC (controllers, 415...): adiciona errorCodes e traceId, com títulos em português.
         services.AddSingleton<ProblemDetailsFactory, CqrsApiExampleProblemDetailsFactory>();
 
-        // Problems written outside MVC, by IProblemDetailsService (UseStatusCodePages, the exception handler).
-        services.AddProblemDetails(options => options.CustomizeProblemDetails = AddRequestErrorCode);
+        // Problemas escritos fora do MVC, pelo IProblemDetailsService (UseStatusCodePages, o handler de exceções).
+        services.AddProblemDetails(options => options.CustomizeProblemDetails = CompleteFrameworkProblem);
 
-        // Unexpected exceptions: logged once, answered with a 500 (General.Unexpected) or a 499 if cancelled.
+        // Exceções inesperadas: logadas uma vez, respondidas com um 500 (General.Unexpected) ou um 499 se canceladas.
         services.AddExceptionHandler<GlobalExceptionHandler>();
     }
 
     /// <summary>
-    ///     Problems written outside MVC (e.g. by UseStatusCodePages for an unknown route or a
-    ///     wrong method) get the matching request-level code, like every other problem.
+    ///     Problemas escritos fora do MVC (por exemplo, pelo UseStatusCodePages para uma rota
+    ///     desconhecida ou um método errado) recebem o título em português e o código de erro de
+    ///     requisição correspondente, como todos os outros problemas.
     /// </summary>
-    private static void AddRequestErrorCode(ProblemDetailsContext context)
+    private static void CompleteFrameworkProblem(ProblemDetailsContext context)
     {
         ProblemDetails problem = context.ProblemDetails;
 
-        // Application errors (User.*) were already added; they take precedence.
+        // Os erros da aplicação (User.*) já foram adicionados, com o título deles; eles têm precedência.
         if (problem.Extensions.ContainsKey(ErrorCodesKey))
         {
             return;
         }
 
-        // An empty routing response has no Status yet, so the response's status code is used.
+        // Uma resposta vazia do roteamento ainda não tem Status, então vale o status code da resposta.
         int statusCode = problem.Status ?? context.HttpContext.Response.StatusCode;
+
+        // O framework preenche o título com a frase do status em inglês; troca pela versão em português.
+        problem.Title = FrameworkMessages.TitleFor(statusCode) ?? problem.Title;
+
         Error? error = RequestErrors.ForStatusCode(statusCode);
 
-        // Only 401, 403, 404, 405, 415 and 429 have a request-level error; any other status keeps the problem as it is.
+        // Só 401, 403, 404, 405, 415 e 429 têm um erro de requisição; qualquer outro status fica sem código.
         if (error is null)
         {
             return;

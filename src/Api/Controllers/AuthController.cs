@@ -12,25 +12,25 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace CqrsApiExample.Api.Controllers;
 
 /// <summary>
-///     Authentication endpoints (<c>/api/auth</c>). Anonymous: they are how a client gets a token.
+///     Endpoints de autenticação (<c>/api/auth</c>). Anônimos: é por eles que um cliente obtém um token.
 /// </summary>
 /// <remarks>
-///     Every other endpoint requires a token (the fallback authorization policy in
-///     <c>AddPresentation</c>), so this controller opts out explicitly with
-///     <see cref="AllowAnonymousAttribute"/>. An architecture test checks that every action
-///     says whether it is anonymous or protected.
+///     Todos os outros endpoints exigem token (a política de autorização fallback em
+///     <c>AddPresentation</c>), então este controller abre mão explicitamente com
+///     <see cref="AllowAnonymousAttribute"/>. Um teste de arquitetura confere que toda action
+///     diz se é anônima ou protegida.
 /// </remarks>
 [Route("api/[controller]")]
 [AllowAnonymous]
-// Strict per-IP limit: every attempt runs the slow password hasher, and bursts are how passwords get guessed.
+// Limite rígido por IP: toda tentativa roda o hasher de senhas, que é lento, e é em rajadas que senhas são adivinhadas.
 [EnableRateLimiting(RateLimitingPolicies.Authentication)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError, "application/problem+json")]
 public class AuthController : ApiControllerBase
 {
     /// <summary>
-    ///     POST /api/auth/login: exchanges an email and password for an access token.
-    ///     401 Auth.InvalidCredentials for an unknown email or a wrong password (the same answer
-    ///     for both), 400 when a field is missing.
+    ///     POST /api/auth/login: troca um email e uma senha por um token de acesso.
+    ///     401 Auth.InvalidCredentials para um email desconhecido ou uma senha errada (a mesma resposta
+    ///     para os dois), 400 quando falta um campo.
     /// </summary>
     [HttpPost("login")]
     [ProducesResponseType<AccessTokenResponse>(StatusCodes.Status200OK)]
@@ -52,7 +52,7 @@ public class AuthController : ApiControllerBase
         {
             AccessTokenResponse response = accessToken.ToResponse();
 
-            // A token is a credential: no browser or proxy may keep a copy (RFC 6749, 5.1).
+            // Um token é uma credencial: nenhum navegador ou proxy pode guardar uma cópia (RFC 6749, 5.1).
             HttpContext?.Response.Headers.CacheControl = "no-store";
 
             return Ok(response);

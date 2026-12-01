@@ -5,7 +5,7 @@ namespace CqrsApiExample.Api.Common.Mapping;
 
 public static class AuthMappings
 {
-    // The scheme the client must put before the token in the Authorization header.
+    // O esquema que o cliente precisa pôr antes do token no header Authorization.
     private const string BearerTokenType = "Bearer";
 
     public static AccessTokenResponse ToResponse(this AccessTokenDto accessToken)

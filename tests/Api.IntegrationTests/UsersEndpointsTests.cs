@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using CqrsApiExample.Api.Common.Errors;
 using CqrsApiExample.Contracts.Common;
 using CqrsApiExample.Contracts.User;
 using CqrsApiExample.Domain.Common.DomainErrors;
@@ -249,7 +250,8 @@ public abstract class UsersEndpointsContract(ApiFactory factory)
         var response = await _client.DeleteAsync($"/api/users/{Guid.NewGuid()}");
 
         // Assert
-        await response.ShouldBeProblemAsync(HttpStatusCode.MethodNotAllowed, "Request.MethodNotAllowed");
+        var problem = await response.ShouldBeProblemAsync(HttpStatusCode.MethodNotAllowed, "Request.MethodNotAllowed");
+        problem.GetProperty("title").GetString().Should().Be(FrameworkMessages.TitleFor((int)HttpStatusCode.MethodNotAllowed));
         response.Content.Headers.Allow.Should().Equal("GET");
     }
 
@@ -262,7 +264,24 @@ public abstract class UsersEndpointsContract(ApiFactory factory)
                                                new StringContent("Ada Lovelace", Encoding.UTF8, "text/plain"));
 
         // Assert
-        await response.ShouldBeProblemAsync(HttpStatusCode.UnsupportedMediaType, "Request.UnsupportedMediaType");
+        var problem = await response.ShouldBeProblemAsync(HttpStatusCode.UnsupportedMediaType, "Request.UnsupportedMediaType");
+        problem.GetProperty("title").GetString().Should().Be(FrameworkMessages.TitleFor((int)HttpStatusCode.UnsupportedMediaType));
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task Empty_Body_Returns_400_With_Portuguese_Message()
+    {
+        // Act
+        var response = await _client.PostAsync("/api/users", new StringContent("", Encoding.UTF8, "application/json"));
+
+        // Assert
+        var problem = await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "Request.Invalid");
+        problem.GetProperty("title").GetString().Should().Be(FrameworkMessages.ValidationTitle);
+        var messages = problem.GetProperty("errors").EnumerateObject()
+                              .SelectMany(field => field.Value.EnumerateArray())
+                              .Select(message => message.GetString());
+        messages.Should().Contain("O corpo da requisição é obrigatório e não pode estar vazio.");
     }
 
     [Fact]
@@ -277,7 +296,8 @@ public abstract class UsersEndpointsContract(ApiFactory factory)
 
         // Assert
         var problem = await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "Request.Invalid");
-        problem.GetProperty("errors").GetProperty("$.name")[0].GetString().Should().Be("The input was not valid.");
+        problem.GetProperty("title").GetString().Should().Be(FrameworkMessages.ValidationTitle);
+        problem.GetProperty("errors").GetProperty("$.name")[0].GetString().Should().Be(FrameworkMessages.InvalidInput);
         problem.GetRawText().Should().NotContain("CqrsApiExample.Contracts");
     }
 

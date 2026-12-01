@@ -6,15 +6,15 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 namespace CqrsApiExample.Api.Controllers;
 
 /// <summary>
-///     Base for API controllers: turns <see cref="Error"/>s returned by the
-///     application layer into ProblemDetails responses.
+///     Base dos controllers da API: transforma os <see cref="Error"/>s devolvidos pela
+///     camada Application em respostas ProblemDetails.
 /// </summary>
 [ApiController]
 public abstract class ApiControllerBase : ControllerBase
 {
     /// <summary>
-    ///     Validation errors become a 400 <see cref="ValidationProblemDetails"/>
-    ///     grouped by field; otherwise the first error decides the status code.
+    ///     Erros de validação viram um 400 <see cref="ValidationProblemDetails"/>
+    ///     agrupado por campo; nos outros casos, o primeiro erro decide o status code.
     /// </summary>
     protected IActionResult Problem(IReadOnlyList<Error> errors)
     {
@@ -23,7 +23,7 @@ public abstract class ApiControllerBase : ControllerBase
             return Problem();
         }
 
-        // Read by CqrsApiExampleProblemDetailsFactory to add "errorCodes" to every problem response.
+        // Lido pelo CqrsApiExampleProblemDetailsFactory para adicionar "errorCodes" a toda resposta de problema.
         HttpContext?.Items[HttpContextItemKeys.Errors] = errors;
 
         return errors.All(error => error.Type == ErrorType.Validation)
@@ -52,7 +52,7 @@ public abstract class ApiControllerBase : ControllerBase
 
         foreach (var error in errors)
         {
-            // ValidationProblemDetails groups messages by input field.
+            // O ValidationProblemDetails agrupa as mensagens pelo campo de entrada.
             modelStateDictionary.AddModelError(
                 error.Field ?? error.Code,
                 error.Description);

@@ -5,7 +5,7 @@ namespace CqrsApiExample.Api.Common.Mapping;
 
 public static class PagingMappings
 {
-    /// <summary>Maps a page of read models to a page of contracts, item by item.</summary>
+    /// <summary>Mapeia uma página de read models para uma página de contratos, item a item.</summary>
     public static PagedResponse<TResponse> ToResponse<TItem, TResponse>(this PagedResult<TItem> page,
                                                                         Func<TItem, TResponse> mapItem)
     {

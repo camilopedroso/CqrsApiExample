@@ -50,23 +50,51 @@ public class CqrsApiExampleProblemDetailsFactory(IOptions<ApiBehaviorOptions> op
 
         statusCode ??= 400;
 
-        var problemDetails = new ValidationProblemDetails(modelStateDictionary)
+        // Montado aqui, e não pelo construtor que recebe o ModelState, porque esse construtor põe
+        // "The input was not valid." no lugar de um erro sem mensagem.
+        Dictionary<string, string[]> errors = ToErrorMessages(modelStateDictionary);
+
+        var problemDetails = new ValidationProblemDetails(errors)
         {
             Status = statusCode,
+            // Sem título informado, o de validação em português, em vez do padrão em inglês.
+            Title = title ?? FrameworkMessages.ValidationTitle,
             Type = type,
             Detail = detail,
             Instance = instance,
         };
 
-        if (title != null)
-        {
-            // For validation problem details, don't overwrite the default title with null.
-            problemDetails.Title = title;
-        }
-
         ApplyProblemDetailsDefaults(httpContext, problemDetails, statusCode.Value);
 
         return problemDetails;
+    }
+
+    /// <summary>
+    ///     As mensagens de cada campo com erro, agrupadas pelo nome do campo, como faz o construtor
+    ///     de <see cref="ValidationProblemDetails"/>. Um erro sem mensagem (uma exceção do leitor de
+    ///     JSON, por exemplo) recebe <see cref="FrameworkMessages.InvalidInput"/>.
+    /// </summary>
+    private static Dictionary<string, string[]> ToErrorMessages(ModelStateDictionary modelStateDictionary)
+    {
+        Dictionary<string, string[]> errors = new(StringComparer.Ordinal);
+
+        foreach (KeyValuePair<string, ModelStateEntry> entry in modelStateDictionary)
+        {
+            ModelErrorCollection entryErrors = entry.Value.Errors;
+
+            if (entryErrors.Count == 0)
+            {
+                continue;
+            }
+
+            string[] messages = [.. entryErrors.Select(ToMessage)];
+            errors.Add(entry.Key, messages);
+        }
+
+        return errors;
+
+        static string ToMessage(ModelError error) =>
+            string.IsNullOrEmpty(error.ErrorMessage) ? FrameworkMessages.InvalidInput : error.ErrorMessage;
     }
 
     private void ApplyProblemDetailsDefaults(
@@ -75,6 +103,9 @@ public class CqrsApiExampleProblemDetailsFactory(IOptions<ApiBehaviorOptions> op
         int statusCode)
     {
         problemDetails.Status ??= statusCode;
+
+        // Um problema sem título (por exemplo, um 415 do próprio MVC) recebe o título em português do status.
+        problemDetails.Title ??= FrameworkMessages.TitleFor(statusCode);
 
         if (_options.ClientErrorMapping.TryGetValue(statusCode, out var clientErrorData))
         {
@@ -88,8 +119,8 @@ public class CqrsApiExampleProblemDetailsFactory(IOptions<ApiBehaviorOptions> op
             problemDetails.Extensions["traceId"] = traceId;
         }
 
-        // Errors returned by the application, or a request-level error for problems the framework
-        // raised on its own (e.g. 415), so every problem response carries errorCodes.
+        // Os erros devolvidos pela aplicação, ou um erro de requisição para os problemas que o
+        // framework levantou sozinho (por exemplo, 415), para toda resposta de problema ter errorCodes.
         var errors = httpContext?.Items[HttpContextItemKeys.Errors] as IReadOnlyList<Error>;
         if (errors is null && RequestErrors.ForStatusCode(statusCode) is { } requestError)
         {
@@ -102,4 +133,3 @@ public class CqrsApiExampleProblemDetailsFactory(IOptions<ApiBehaviorOptions> op
         }
     }
 }
-

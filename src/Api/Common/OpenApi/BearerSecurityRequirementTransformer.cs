@@ -5,12 +5,12 @@ using Microsoft.OpenApi;
 namespace CqrsApiExample.Api.Common.OpenApi;
 
 /// <summary>
-///     Marks every operation that needs a token with the bearer scheme, so Swagger UI sends the
-///     token (and shows a lock) on those operations only.
+///     Marca com o esquema bearer toda operação que precisa de token, para o Swagger UI enviar o
+///     token (e mostrar um cadeado) só nessas operações.
 /// </summary>
 /// <remarks>
-///     Mirrors the fallback authorization policy: an operation needs a token unless its endpoint
-///     carries <see cref="IAllowAnonymous"/> (<c>[AllowAnonymous]</c> on the action or controller).
+///     Espelha a política de autorização fallback: uma operação precisa de token, a menos que seu endpoint
+///     tenha <see cref="IAllowAnonymous"/> (<c>[AllowAnonymous]</c> na action ou no controller).
 /// </remarks>
 internal sealed class BearerSecurityRequirementTransformer : IOpenApiOperationTransformer
 {
@@ -28,7 +28,7 @@ internal sealed class BearerSecurityRequirementTransformer : IOpenApiOperationTr
 
         OpenApiSecuritySchemeReference bearerScheme = new(BearerSecuritySchemeTransformer.SchemeName, context.Document);
 
-        // No scopes: a bearer token either is valid or isn't.
+        // Sem escopos: um token bearer é válido ou não é.
         OpenApiSecurityRequirement requirement = new()
         {
             [bearerScheme] = []

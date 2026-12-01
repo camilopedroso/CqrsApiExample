@@ -265,14 +265,14 @@ Authorization: Bearer {{login.response.body.accessToken}}
 #  on, because it can name internal types.
 
 ### 6.1 Malformed JSON: 400 Request.Invalid
-#   errors: "$.name" -> "The input was not valid."
+#   errors: "$.name" -> "A entrada não é válida."
 POST {{api}}/users
 Content-Type: application/json
 
 { "name": "Ada",
 
 ### 6.2 Wrong JSON type (number instead of text): 400 Request.Invalid
-#   errors: "$.name" -> "The input was not valid." (no internal type names)
+#   errors: "$.name" -> "A entrada não é válida." (no internal type names)
 POST {{api}}/users
 Content-Type: application/json
 
@@ -283,7 +283,7 @@ Content-Type: application/json
     "password": "correct horse battery staple"
 }
 
-### 6.3 Empty body: 400 Request.Invalid ("A non-empty request body is required.")
+### 6.3 Empty body: 400 Request.Invalid ("O corpo da requisição é obrigatório e não pode estar vazio.")
 POST {{api}}/users
 Content-Type: application/json
 

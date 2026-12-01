@@ -1,21 +1,21 @@
 namespace CqrsApiExample.Api.Common.Security;
 
 /// <summary>
-///     Adds the response headers that tell browsers to be strict with this API's responses.
+///     Adiciona os headers de resposta que dizem aos navegadores para serem rígidos com as respostas desta API.
 /// </summary>
 /// <remarks>
 ///     <list type="bullet">
-///         <item><c>X-Content-Type-Options: nosniff</c>: never guess a content type other than the one declared.</item>
-///         <item><c>X-Frame-Options: DENY</c> and CSP <c>frame-ancestors 'none'</c>: never show a response inside a frame (clickjacking).</item>
-///         <item><c>Referrer-Policy: no-referrer</c>: links followed from a response don't reveal its URL.</item>
+///         <item><c>X-Content-Type-Options: nosniff</c>: nunca adivinhar um tipo de conteúdo diferente do declarado.</item>
+///         <item><c>X-Frame-Options: DENY</c> e a CSP <c>frame-ancestors 'none'</c>: nunca mostrar uma resposta dentro de um frame (clickjacking).</item>
+///         <item><c>Referrer-Policy: no-referrer</c>: links seguidos a partir de uma resposta não revelam a URL dela.</item>
 ///         <item>
-///             <c>Content-Security-Policy: default-src 'none'</c>: a JSON response loads nothing, so if one is ever
-///             opened as a page, no script in it can run. Not on <c>/swagger</c>, whose page needs its scripts.
+///             <c>Content-Security-Policy: default-src 'none'</c>: uma resposta JSON não carrega nada, então, se um dia
+///             for aberta como página, nenhum script nela consegue rodar. Não vale para <c>/swagger</c>, cuja página precisa dos seus scripts.
 ///         </item>
 ///     </list>
-///     The headers are added when the response starts (<c>OnStarting</c>), not when the request comes
-///     in: the exception handler clears the headers before writing a 500, and these must survive it.
-///     HSTS is not here: <c>UseHsts</c> adds it outside Development.
+///     Os headers são adicionados quando a resposta começa (<c>OnStarting</c>), e não quando a requisição
+///     chega: o handler de exceções limpa os headers antes de escrever um 500, e estes precisam sobreviver.
+///     O HSTS não está aqui: o <c>UseHsts</c> o adiciona fora de Development.
 /// </remarks>
 internal sealed class SecurityHeadersMiddleware(RequestDelegate next)
 {

@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <!--
-    Lets each developer keep secrets out of the repository (dotnet user-secrets set Jwt:SigningKey ...).
-    In Development they override appsettings.Development.json; elsewhere use environment variables
-    or a vault.
+    Permite a cada desenvolvedor manter segredos fora do repositório (dotnet user-secrets set Jwt:SigningKey ...).
+    Em Development eles sobrescrevem o appsettings.Development.json; nos outros ambientes, use variáveis de
+    ambiente ou um cofre de segredos.
   -->
   <PropertyGroup>
     <UserSecretsId>cqrs-api-example-8c1f4b2e</UserSecretsId>
@@ -12,7 +12,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
-    <!-- Design-time only (dotnet ef); the API is the startup project for migrations. -->
+    <!-- Só em tempo de design (dotnet ef); a API é o projeto de inicialização das migrations. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>

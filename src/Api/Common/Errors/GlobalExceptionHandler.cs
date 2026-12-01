@@ -5,16 +5,16 @@ using DomainErrors = CqrsApiExample.Domain.Common.DomainErrors.Errors;
 namespace CqrsApiExample.Api.Common.Errors;
 
 /// <summary>
-///     Last line of defence for exceptions nobody expected: logs them once,
-///     with the stack trace, and answers with a ProblemDetails body that
-///     doesn't leak internals outside Development.
+///     Última linha de defesa para as exceções que ninguém esperava: loga cada uma uma vez,
+///     com o stack trace, e responde com um corpo ProblemDetails que não vaza
+///     detalhes internos fora de Development.
 /// </summary>
 public sealed class GlobalExceptionHandler(
     IProblemDetailsService problemDetailsService,
     IHostEnvironment environment,
     ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {
-    // Non-standard, but widely used for "the client went away before we answered".
+    // Fora do padrão, mas muito usado para "o cliente foi embora antes de respondermos".
     public const int StatusClientClosedRequest = 499;
 
     public async ValueTask<bool> TryHandleAsync(
@@ -24,7 +24,7 @@ public sealed class GlobalExceptionHandler(
     {
         if (exception is OperationCanceledException && httpContext.RequestAborted.IsCancellationRequested)
         {
-            logger.LogInformation("Request {Method} {Path} was cancelled by the client",
+            logger.LogInformation("A requisição {Method} {Path} foi cancelada pelo cliente",
                                   httpContext.Request.Method,
                                   httpContext.Request.Path);
             httpContext.Response.StatusCode = StatusClientClosedRequest;
@@ -32,7 +32,7 @@ public sealed class GlobalExceptionHandler(
         }
 
         logger.LogError(exception,
-                        "Unhandled exception while processing {Method} {Path}",
+                        "Exceção não tratada ao processar {Method} {Path}",
                         httpContext.Request.Method,
                         httpContext.Request.Path);
 

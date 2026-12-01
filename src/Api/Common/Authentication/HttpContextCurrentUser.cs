@@ -5,18 +5,18 @@ using CqrsApiExample.Infrastructure.Authentication;
 namespace CqrsApiExample.Api.Common.Authentication;
 
 /// <summary>
-///     <see cref="ICurrentUser"/> read from the request's validated access token, so the
-///     Application never sees <c>HttpContext</c> or claims.
+///     <see cref="ICurrentUser"/> lido do token de acesso já validado da requisição, para a
+///     Application nunca ver <c>HttpContext</c> nem claims.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The JWT bearer handler has already checked the signature, issuer, audience and expiry by
-///         the time this is read; it only translates claims (<c>sub</c>, <c>role</c>) into the
-///         Application's terms.
+///         Quando isto é lido, o handler JWT bearer já conferiu a assinatura, o issuer, a audience e a
+///         validade; aqui só se traduzem as claims (<c>sub</c>, <c>role</c>) para os termos da
+///         Application.
 ///     </para>
 ///     <para>
-///         A singleton that reads the ambient request on each access through <see cref="IHttpContextAccessor"/>. With no request
-///         (the outbox background service runs handlers outside one) the user is anonymous.
+///         Um singleton que lê a requisição do ambiente a cada acesso, pelo <see cref="IHttpContextAccessor"/>. Sem requisição
+///         (o background service do outbox roda handlers fora de uma) o usuário é anônimo.
 ///     </para>
 /// </remarks>
 internal sealed class HttpContextCurrentUser(IHttpContextAccessor httpContextAccessor) : ICurrentUser
@@ -31,7 +31,7 @@ internal sealed class HttpContextCurrentUser(IHttpContextAccessor httpContextAcc
         {
             string? subject = Principal?.FindFirstValue(AccessTokenClaims.Subject);
 
-            // A valid token always has a GUID subject; anything else is treated as no user.
+            // Um token válido sempre tem um subject GUID; qualquer outra coisa conta como nenhum usuário.
             bool parsed = Guid.TryParse(subject, out Guid id);
 
             return IsAuthenticated && parsed ? id : null;
@@ -40,7 +40,7 @@ internal sealed class HttpContextCurrentUser(IHttpContextAccessor httpContextAcc
 
     public bool IsInRole(string role)
     {
-        // The bearer options set RoleClaimType to "role", so IsInRole reads that claim.
+        // As opções do bearer definem RoleClaimType como "role", então o IsInRole lê essa claim.
         return IsAuthenticated && Principal!.IsInRole(role);
     }
 }

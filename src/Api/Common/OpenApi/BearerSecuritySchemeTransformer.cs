@@ -4,16 +4,16 @@ using Microsoft.OpenApi;
 namespace CqrsApiExample.Api.Common.OpenApi;
 
 /// <summary>
-///     Declares the bearer token scheme in the OpenAPI document (<c>components.securitySchemes</c>),
-///     which is what gives Swagger UI its "Authorize" button.
+///     Declara o esquema de token bearer no documento OpenAPI (<c>components.securitySchemes</c>),
+///     que é o que dá ao Swagger UI o botão "Authorize".
 /// </summary>
 /// <remarks>
-///     It only declares the scheme. Which operations need it is said by
-///     <see cref="BearerSecurityRequirementTransformer"/>, operation by operation.
+///     Ele só declara o esquema. Quais operações precisam dele é dito pelo
+///     <see cref="BearerSecurityRequirementTransformer"/>, operação por operação.
 /// </remarks>
 internal sealed class BearerSecuritySchemeTransformer : IOpenApiDocumentTransformer
 {
-    /// <summary>The scheme's name in the document; the operations refer to it by this name.</summary>
+    /// <summary>O nome do esquema no documento; as operações se referem a ele por este nome.</summary>
     public const string SchemeName = "Bearer";
 
     public Task TransformAsync(OpenApiDocument document,
@@ -25,7 +25,7 @@ internal sealed class BearerSecuritySchemeTransformer : IOpenApiDocumentTransfor
             Type = SecuritySchemeType.Http,
             Scheme = "bearer",
             BearerFormat = "JWT",
-            Description = "Access token from POST /api/auth/login."
+            Description = "Token de acesso obtido em POST /api/auth/login."
         };
 
         document.AddComponent<IOpenApiSecurityScheme>(SchemeName, bearerScheme);

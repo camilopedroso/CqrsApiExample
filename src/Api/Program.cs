@@ -5,11 +5,11 @@ using CqrsApiExample.Infrastructure.Data;
 
 namespace CqrsApiExample.Api;
 
-// Public so integration tests can use WebApplicationFactory<Program>.
+// Pública para os testes de integração poderem usar WebApplicationFactory<Program>.
 public class Program
 {
-    // Largest request body Kestrel accepts. The API only receives small JSON documents, so
-    // anything bigger is refused (413) before it is read into memory.
+    // O maior corpo de requisição que o Kestrel aceita. A API só recebe documentos JSON pequenos, então
+    // qualquer coisa maior é recusada (413) antes de ser lida para a memória.
     private const long MaxRequestBodyBytes = 64 * 1024;
 
     private static async Task Main(string[] args)
@@ -21,10 +21,10 @@ public class Program
                             .AddInfrastructure()
                             .AddPersistence(builder.Configuration);
 
-            // Kestrel only: the test server (WebApplicationFactory) ignores these limits.
+            // Só no Kestrel: o servidor de testes (WebApplicationFactory) ignora estes limites.
             builder.WebHost.ConfigureKestrel(kestrel =>
             {
-                // No "Server: Kestrel" header: it tells an attacker what to look up.
+                // Sem o header "Server: Kestrel": ele diz a um atacante o que pesquisar.
                 kestrel.AddServerHeader = false;
                 kestrel.Limits.MaxRequestBodySize = MaxRequestBodyBytes;
             });
@@ -33,36 +33,36 @@ public class Program
         var app = builder.Build();
         {
             app.UseExceptionHandler();
-            // Empty 4xx/5xx responses (unknown route, wrong method, 401, 429) get a ProblemDetails body.
+            // Respostas 4xx/5xx vazias (rota desconhecida, método errado, 401, 429) ganham um corpo ProblemDetails.
             app.UseStatusCodePages();
-            // nosniff, frame denial, no referrer and a CSP on every response, errors included.
+            // nosniff, proibição de frames, sem referrer e uma CSP em toda resposta, incluindo as de erro.
             app.UseMiddleware<SecurityHeadersMiddleware>();
 
             if (app.Environment.IsDevelopment())
             {
                 await app.Services.InitialiseDatabaseAsync();
 
-                // /openapi/v1.json. Anonymous: the fallback policy would otherwise require a token
-                // to read the document that explains how to get one.
+                // /openapi/v1.json. Anônimo: senão a política fallback exigiria um token
+                // para ler o documento que explica como obter um.
                 app.MapOpenApi().AllowAnonymous();
                 app.UseSwaggerUI(options =>          // /swagger
                     options.SwaggerEndpoint("/openapi/v1.json", "CqrsApiExample v1"));
             }
             else
             {
-                // Tells browsers to use HTTPS only for this host from now on. Not in Development,
-                // where the browser would remember it for localhost.
+                // Diz aos navegadores para, daqui em diante, usar só HTTPS com este host. Não em Development,
+                // onde o navegador guardaria isso para o localhost.
                 app.UseHsts();
             }
 
             app.UseHttpsRedirection();
 
-            // Before authentication: a CORS preflight carries no token and must still be answered.
+            // Antes da autenticação: um preflight de CORS não leva token e ainda assim precisa ser respondido.
             app.UseCors();
 
-            // Who is calling (reads the bearer token), then whether they have requests left (keyed by
-            // that user, or by IP), then whether they may call the endpoint (the fallback policy
-            // requires a valid token on every endpoint without [AllowAnonymous]). In this order.
+            // Quem está chamando (lê o token bearer), depois se ainda tem requisições sobrando (pela chave
+            // desse usuário, ou pelo IP), depois se pode chamar o endpoint (a política fallback exige um
+            // token válido em todo endpoint sem [AllowAnonymous]). Nesta ordem.
             app.UseAuthentication();
             app.UseRateLimiter();
             app.UseAuthorization();

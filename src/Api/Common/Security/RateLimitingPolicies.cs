@@ -1,12 +1,12 @@
 namespace CqrsApiExample.Api.Common.Security;
 
 /// <summary>
-///     Names of the rate limiting policies, for <c>[EnableRateLimiting(...)]</c>.
+///     Os nomes das políticas de rate limiting, para o <c>[EnableRateLimiting(...)]</c>.
 /// </summary>
 public static class RateLimitingPolicies
 {
     /// <summary>
-    ///     Login and registration: <see cref="RateLimitingOptions.Authentication"/>, per IP address.
+    ///     Login e cadastro: <see cref="RateLimitingOptions.Authentication"/>, por endereço IP.
     /// </summary>
     public const string Authentication = "authentication";
 }

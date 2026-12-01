@@ -16,54 +16,54 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace CqrsApiExample.Api.Controllers;
 
 /// <summary>
-///     The users endpoints (<c>/api/users</c>). Each action receives the one handler it needs
-///     ([FromServices]), so its dependencies are explicit instead of hidden behind a mediator.
+///     Os endpoints de usuários (<c>/api/users</c>). Cada action recebe o único handler de que
+///     precisa ([FromServices]), então suas dependências ficam explícitas, em vez de escondidas atrás de um mediator.
 /// </summary>
 /// <remarks>
-///     Every action follows the same steps: build a query or command from the route or the
-///     request contract, call the handler, then <c>Match</c> the result: success becomes a
-///     response contract (via the <c>ToResponse</c> mappings), errors become a ProblemDetails
+///     Toda action segue os mesmos passos: monta uma query ou um comando a partir da rota ou do
+///     contrato da requisição, chama o handler e faz o <c>Match</c> do resultado: o sucesso vira um
+///     contrato de resposta (pelos mapeamentos <c>ToResponse</c>), os erros viram um ProblemDetails
 ///     (<see cref="ApiControllerBase.Problem(IReadOnlyList{Error})"/>).
-///     The controller never sees domain entities: handlers return read models (<see cref="UserDto"/>).
-///     The handler it receives is wrapped in LoggingDecorator → AuthorizationDecorator → ValidationDecorator (see
-///     <c>Application/DependencyInjection.cs</c>), so the input is already validated when the
-///     handler runs. Unexpected exceptions are not caught here: GlobalExceptionHandler answers them.
+///     O controller nunca vê entidades de domínio: os handlers devolvem read models (<see cref="UserDto"/>).
+///     O handler que ele recebe vem envolvido por LoggingDecorator → AuthorizationDecorator → ValidationDecorator (veja
+///     <c>Application/DependencyInjection.cs</c>), então a entrada já está validada quando o
+///     handler roda. Exceções inesperadas não são capturadas aqui: o GlobalExceptionHandler as responde.
 ///     <para>
-///         <b>Why [FromServices] on the action, not the constructor.</b> [FromServices] tells model
-///         binding to take that parameter from the DI container (the request's scope) instead of the
-///         route, query string or body. Each action asks only for its own handler, so:
+///         <b>Por que [FromServices] na action, e não no construtor.</b> O [FromServices] diz ao model
+///         binding para pegar aquele parâmetro do container de DI (o escopo da requisição), e não da
+///         rota, da query string ou do corpo. Cada action pede só o próprio handler, então:
 ///         <list type="bullet">
 ///             <item>
-///                 a request builds only the handler chain it uses. With constructor injection, every
-///                 request would build all three handlers and their dependencies (repositories, unit
-///                 of work, DbContext), even the ones the action never calls;
+///                 uma requisição monta só a cadeia de handlers que usa. Com injeção no construtor, toda
+///                 requisição montaria os três handlers e suas dependências (repositórios, unit
+///                 of work, DbContext), até os que a action nunca chama;
 ///             </item>
 ///             <item>
-///                 the action's signature shows exactly which use case it runs, the job a mediator
-///                 used to hide behind a generic <c>Send(request)</c>;
+///                 a assinatura da action mostra exatamente qual caso de uso ela executa, o que um mediator
+///                 escondia atrás de um <c>Send(request)</c> genérico;
 ///             </item>
 ///             <item>
-///                 unit tests call the action with a mocked handler as a plain argument, with no
-///                 container and no constructor to fill.
+///                 os testes unitários chamam a action com um handler mockado como um argumento comum, sem
+///                 container e sem construtor para preencher.
 ///             </item>
 ///         </list>
-///         Since ASP.NET Core 7, [ApiController] infers [FromServices] for a parameter whose type is
-///         registered in DI, so the attribute could be omitted. It is kept on purpose: it makes the
-///         binding source obvious and doesn't depend on a convention the reader may not know.
+///         Desde o ASP.NET Core 7, o [ApiController] infere [FromServices] para um parâmetro cujo tipo
+///         está registrado na DI, então o atributo poderia ser omitido. Ele fica de propósito: deixa a
+///         origem do binding óbvia e não depende de uma convenção que o leitor pode não conhecer.
 ///     </para>
 /// </remarks>
 [Route("api/[controller]")]
-// Reading users needs a token; registering doesn't (CreateUser opts out with [AllowAnonymous]).
-// The fallback policy would require it anyway: the attribute says so where the reader looks.
+// Ler usuários exige token; o cadastro não (o CreateUser abre mão com [AllowAnonymous]).
+// A política fallback exigiria de qualquer jeito: o atributo diz isso onde o leitor olha.
 [Authorize]
-// Any action can fail unexpectedly; GlobalExceptionHandler answers with this 500.
+// Qualquer action pode falhar de forma inesperada; o GlobalExceptionHandler responde com este 500.
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError, "application/problem+json")]
 public class UsersController : ApiControllerBase
 {
     /// <summary>
-    ///     GET /api/users?page=&amp;pageSize=: one page of users, oldest first (20 per page by default,
-    ///     at most 100). Administrators only: 403 Auth.Forbidden for anyone else, 401 without a valid
-    ///     token, 400 Paging.* for a page or page size out of range.
+    ///     GET /api/users?page=&amp;pageSize=: uma página de usuários, os mais antigos primeiro (20 por página
+    ///     por padrão, no máximo 100). Só administradores: 403 Auth.Forbidden para qualquer outro, 401 sem um
+    ///     token válido, 400 Paging.* para uma página ou um tamanho de página fora dos limites.
     /// </summary>
     [HttpGet]
     [ProducesResponseType<PagedResponse<UserResponse>>(StatusCodes.Status200OK)]
@@ -72,7 +72,7 @@ public class UsersController : ApiControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
     public async Task<IActionResult> GetUsers(
         [FromQuery] PageRequest paging,
-        // Resolved from DI for this request, not read from the HTTP request (see the class remarks).
+        // Resolvido pela DI para esta requisição, e não lido da requisição HTTP (veja as observações da classe).
         [FromServices] IRequestHandler<GetAllUsersQuery, Result<PagedResult<UserDto>>> handler,
         CancellationToken cancellationToken)
     {
@@ -90,10 +90,10 @@ public class UsersController : ApiControllerBase
         }
     }
 
-    /// <summary>GET /api/users/{id}: one user, or 404 User.NotFound. A user may read only itself (403 Auth.Forbidden otherwise); an administrator may read anyone.</summary>
+    /// <summary>GET /api/users/{id}: um usuário, ou 404 User.NotFound. Um usuário só pode ler a si mesmo (senão, 403 Auth.Forbidden); um administrador pode ler qualquer um.</summary>
     /// <remarks>
-    ///     The <c>guid</c> route constraint answers a non-GUID id with 404 Request.NotFound
-    ///     before this action runs; <see cref="Guid.Empty"/> gets 400 User.InvalidId from the validator.
+    ///     A restrição de rota <c>guid</c> responde a um id que não é GUID com 404 Request.NotFound
+    ///     antes de esta action rodar; <see cref="Guid.Empty"/> recebe 400 User.InvalidId do validator.
     /// </remarks>
     [HttpGet("{id:guid}")]
     [ProducesResponseType<UserResponse>(StatusCodes.Status200OK)]
@@ -121,13 +121,13 @@ public class UsersController : ApiControllerBase
     }
 
     /// <summary>
-    ///     POST /api/users: registers a user. 201 with a Location header pointing to GetUser,
-    ///     400 for invalid input, 409 User.DuplicateEmail when the email is already used.
-    ///     Anonymous: this is how a new user gets an account to log in with.
+    ///     POST /api/users: cadastra um usuário. 201 com um header Location apontando para o GetUser,
+    ///     400 para entrada inválida, 409 User.DuplicateEmail quando o email já está em uso.
+    ///     Anônimo: é assim que um usuário novo ganha uma conta para fazer login.
     /// </summary>
     [HttpPost]
     [AllowAnonymous]
-    // Same strict per-IP limit as the login: registration also hashes a password.
+    // O mesmo limite rígido por IP do login: o cadastro também gera o hash de uma senha.
     [EnableRateLimiting(RateLimitingPolicies.Authentication)]
     [ProducesResponseType<UserResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
@@ -138,8 +138,8 @@ public class UsersController : ApiControllerBase
         [FromServices] IRequestHandler<CreateUserCommand, Result<UserDto>> handler,
         CancellationToken cancellationToken)
     {
-        // The contract (Contracts project) is mapped to the command (Application), so the
-        // public API and the use case can change independently.
+        // O contrato (projeto Contracts) é mapeado para o comando (Application), para a
+        // API pública e o caso de uso poderem mudar de forma independente.
         CreateUserCommand command = new(request.Name, request.Surname, request.Email, request.Password);
 
         Result<UserDto> result = await handler.Handle(command, cancellationToken);
@@ -148,7 +148,7 @@ public class UsersController : ApiControllerBase
 
         IActionResult ToCreatedResponse(UserDto createdUser)
         {
-            // Location: /api/users/{id}, built from the GetUser route. An anonymous type, so it needs var.
+            // Location: /api/users/{id}, montado a partir da rota do GetUser. É um tipo anônimo, então precisa de var.
             var routeValues = new { id = createdUser.Id };
             UserResponse response = createdUser.ToResponse();
 

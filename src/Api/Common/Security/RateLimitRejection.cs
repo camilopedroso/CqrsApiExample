@@ -5,16 +5,16 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace CqrsApiExample.Api.Common.Security;
 
 /// <summary>
-///     What a client over its limit gets: 429 and when to try again.</summary>
+///     O que um cliente acima do limite recebe: 429 e quando tentar de novo.</summary>
 /// <remarks>
-///     The body is left empty on purpose: <c>UseStatusCodePages</c> turns the empty 429 into a
-///     ProblemDetails with <c>Request.TooManyRequests</c>, like every other framework error.
+///     O corpo fica vazio de propósito: o <c>UseStatusCodePages</c> transforma o 429 vazio num
+///     ProblemDetails com <c>Request.TooManyRequests</c>, como todos os outros erros do framework.
 /// </remarks>
 internal static class RateLimitRejection
 {
     public static ValueTask OnRejectedAsync(OnRejectedContext context, CancellationToken cancellationToken)
     {
-        // The token bucket limiter knows when its next token arrives; Retry-After is in whole seconds.
+        // O limiter de token bucket sabe quando chega o próximo token; o Retry-After vai em segundos inteiros.
         bool hasRetryAfter = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter);
 
         if (hasRetryAfter)
