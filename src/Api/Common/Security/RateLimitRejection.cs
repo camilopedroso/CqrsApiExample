@@ -4,7 +4,8 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace CqrsApiExample.Api.Common.Security;
 
-/// <summary>What a client over its limit gets: 429 and when to try again.</summary>
+/// <summary>
+///     What a client over its limit gets: 429 and when to try again.</summary>
 /// <remarks>
 ///     The body is left empty on purpose: <c>UseStatusCodePages</c> turns the empty 429 into a
 ///     ProblemDetails with <c>Request.TooManyRequests</c>, like every other framework error.

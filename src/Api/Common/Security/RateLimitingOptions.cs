@@ -15,14 +15,24 @@ public sealed class RateLimitingOptions
 {
     public const string SectionName = "RateLimiting";
 
-    /// <summary>Every request, per client: generous, it only stops runaway clients.</summary>
-    public FixedWindowSettings Global { get; set; } = new() { PermitLimit = 300, Window = TimeSpan.FromMinutes(1) };
+    /// <summary>
+    ///     Every request, per client: generous, it only stops runaway clients.
+    /// </summary>
+    public FixedWindowSettings Global { get; set; } = new()
+    {
+        PermitLimit = 300,
+        Window = TimeSpan.FromMinutes(1)
+    };
 
     /// <summary>
     ///     Login and registration, per IP address: strict, because each attempt runs the slow password
     ///     hasher and a burst of them is how passwords get guessed.
     /// </summary>
-    public FixedWindowSettings Authentication { get; set; } = new() { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) };
+    public FixedWindowSettings Authentication { get; set; } = new()
+    {
+        PermitLimit = 10,
+        Window = TimeSpan.FromMinutes(1)
+    };
 
     /// <summary>At most <see cref="PermitLimit"/> requests in each <see cref="Window"/>; the rest get 429.</summary>
     public sealed class FixedWindowSettings
