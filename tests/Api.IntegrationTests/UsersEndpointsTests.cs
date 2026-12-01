@@ -215,7 +215,7 @@ public abstract class UsersEndpointsContract(ApiFactory factory)
 
         // Assert
         var problem = await response.ShouldBeProblemAsync(HttpStatusCode.NotFound, "User.NotFound");
-        problem.GetProperty("title").GetString().Should().Be("User not found.");
+        problem.GetProperty("title").GetString().Should().Be("Usuário não encontrado.");
     }
 
     [Fact]

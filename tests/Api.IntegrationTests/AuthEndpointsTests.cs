@@ -118,7 +118,7 @@ public abstract class AuthEndpointsContract(ApiFactory factory)
         // Assert
         var problem = await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "User.InvalidPassword");
         problem.GetProperty("errors").GetProperty("Password")[0].GetString()
-               .Should().Be("Password must have between 8 and 128 characters.");
+               .Should().Be("A senha deve ter entre 8 e 128 caracteres.");
     }
 
     [Fact]

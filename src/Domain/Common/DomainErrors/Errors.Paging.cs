@@ -9,11 +9,11 @@ public static partial class Errors
     public static class Paging
     {
         public static Error InvalidPage => Error.Validation(code: "Paging.InvalidPage",
-                                                            description: "Page must be 1 or greater.",
+                                                            description: "A página deve ser 1 ou maior.",
                                                             field: "Page");
 
         public static Error InvalidPageSize(int maxPageSize) => Error.Validation(code: "Paging.InvalidPageSize",
-                                                                                 description: $"PageSize must be between 1 and {maxPageSize}.",
+                                                                                 description: $"O tamanho da página deve estar entre 1 e {maxPageSize}.",
                                                                                  field: "PageSize");
     }
 }

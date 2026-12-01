@@ -48,7 +48,7 @@ public sealed class Result<TValue> : IFailureResult<Result<TValue>>
         // Uma lista vazia deixaria IsError false num resultado que não tem valor.
         if (errors.Count == 0)
         {
-            throw new ArgumentException("A failed result needs at least one error.", nameof(errors));
+            throw new ArgumentException("Um resultado de falha precisa de pelo menos um erro.", nameof(errors));
         }
 
         Errors = errors;
@@ -71,7 +71,7 @@ public sealed class Result<TValue> : IFailureResult<Result<TValue>>
     ///     O resultado falhou: confira <see cref="IsError"/> antes, ou use <see cref="Match{TResult}"/>.
     /// </exception>
     public TValue Value => IsError
-        ? throw new InvalidOperationException("A failed result has no value. Check IsError first.")
+        ? throw new InvalidOperationException("Um resultado de falha não tem valor. Confira IsError antes.")
         : _value!;
 
     /// <summary>

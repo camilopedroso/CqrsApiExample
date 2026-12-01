@@ -10,25 +10,25 @@ public static partial class Errors
         // Um único erro para "email inexistente" e "senha errada": diferenciá-los deixaria
         // qualquer pessoa descobrir quais emails têm conta.
         public static Error InvalidCredentials => Error.Unauthorized(code: "Auth.InvalidCredentials",
-                                                                     description: "Email or password is incorrect.");
+                                                                     description: "Email ou senha incorretos.");
 
         // Devolvido pelo decorator de autorização. O pipeline HTTP já recusa chamadas anônimas
         // (Request.Unauthorized), então este só aparece para quem chama sem passar por ele.
         public static Error NotAuthenticated => Error.Unauthorized(code: "Auth.NotAuthenticated",
-                                                                   description: "This request requires an authenticated user.");
+                                                                   description: "Esta requisição exige um usuário autenticado.");
 
         // Quem chama é conhecido, mas o pedido é sobre dados que ele não pode ver. É de propósito
         // o mesmo erro exista o dado ou não, para que um 403 nunca confirme que um id existe.
         public static Error Forbidden => Error.Forbidden(code: "Auth.Forbidden",
-                                                         description: "You are not allowed to do this.");
+                                                         description: "Você não tem permissão para fazer isto.");
 
         // Checagens da entrada do login. Só dizem que um campo falta ou é longo demais, nunca
         // se a conta existe.
         public static Error InvalidEmail => Error.Validation(code: "Auth.InvalidEmail",
-                                                             description: $"Email is required and must have at most {User.EmailMaxLength} characters.",
+                                                             description: $"O email é obrigatório e deve ter no máximo {User.EmailMaxLength} caracteres.",
                                                              field: "Email");
         public static Error InvalidPassword => Error.Validation(code: "Auth.InvalidPassword",
-                                                                description: $"Password is required and must have at most {User.PasswordMaxLength} characters.",
+                                                                description: $"A senha é obrigatória e deve ter no máximo {User.PasswordMaxLength} caracteres.",
                                                                 field: "Password");
     }
 }
