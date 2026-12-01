@@ -57,7 +57,7 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    ///     Requests per client and window (<see cref="RateLimitingOptions"/>, section <c>RateLimiting</c>):
+    ///     Requests per client, in token buckets (<see cref="RateLimitingOptions"/>, section <c>RateLimiting</c>):
     ///     a generous global limit per user or IP, and a strict one per IP on login and registration
     ///     (<c>[EnableRateLimiting(RateLimitingPolicies.Authentication)]</c>). Over the limit: 429 with
     ///     <c>Retry-After</c>, and a ProblemDetails body with <c>Request.TooManyRequests</c>.
@@ -73,34 +73,64 @@ public static class DependencyInjection
         services.AddOptions<RateLimiterOptions>()
                 .Configure<IOptions<RateLimitingOptions>>(ConfigureRateLimiter);
 
-        static void ConfigureRateLimiter(RateLimiterOptions limiter, IOptions<RateLimitingOptions> rateLimitingOptions)
+        // Runs once, when the rate limiting middleware is built at startup, not at registration: by
+        // then the configuration, test overrides included, is final.
+        static void ConfigureRateLimiter(
+            RateLimiterOptions limiter,
+            IOptions<RateLimitingOptions> rateLimitingOptions)
         {
+            // The limits from the RateLimiting section, turned into the limiter's own options once here,
+            // so the partition functions below don't rebuild them on every request.
             RateLimitingOptions limits = rateLimitingOptions.Value;
-            FixedWindowRateLimiterOptions globalLimit = limits.Global.ToLimiterOptions();
-            FixedWindowRateLimiterOptions authenticationLimit = limits.Authentication.ToLimiterOptions();
+            TokenBucketRateLimiterOptions globalLimit = limits.Global.ToLimiterOptions();
+            TokenBucketRateLimiterOptions authenticationLimit = limits.Authentication.ToLimiterOptions();
 
+            // A refused request gets 429 (the default is 503, which would blame the server), and
+            // OnRejected adds Retry-After. The body stays empty: UseStatusCodePages fills it in.
             limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             limiter.OnRejected = RateLimitRejection.OnRejectedAsync;
 
-            // Every request counts here, keyed by the signed-in user, or by IP when anonymous.
-            limiter.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(GlobalPartition);
+            // The global limiter sees every request, endpoint policy or not. "Partitioned" means one
+            // token bucket per key (per user or IP), so one busy client never spends another's tokens.
+            PartitionedRateLimiter<HttpContext> globalLimiter =
+                PartitionedRateLimiter.Create<HttpContext, string>(GlobalPartition);
+            limiter.GlobalLimiter = globalLimiter;
 
-            // Login and registration count here as well, keyed by IP: a password guesser has no token.
+            // A named policy, applied only where [EnableRateLimiting(RateLimitingPolicies.Authentication)]
+            // is (login and registration). It adds to the global limit: a request there needs a token
+            // from both buckets.
             limiter.AddPolicy(RateLimitingPolicies.Authentication, AuthenticationPartition);
 
+            // Picks the bucket of a request for the global limit. UseRateLimiter runs after
+            // UseAuthentication, so context.User already holds the token's claims here.
             RateLimitPartition<string> GlobalPartition(HttpContext context)
             {
+                // A signed-in user keeps one bucket whatever address they call from. An anonymous
+                // client can only be told apart by its IP address. The prefixes keep the two kinds
+                // of key from ever colliding.
                 string? userId = context.User.FindFirstValue(AccessTokenClaims.Subject);
-                string key = userId is null ? $"ip:{ClientAddress(context)}" : $"user:{userId}";
+                string address = ClientAddress(context);
+                string key = userId is null ? $"ip:{address}" : $"user:{userId}";
 
-                return RateLimitPartition.GetFixedWindowLimiter(key, _ => globalLimit);
+                // The factory (_ => globalLimit) runs only the first time a key is seen; after that
+                // the same bucket is reused. A bucket that refilled completely is idle, and the
+                // partitioned limiter drops it, so memory follows the active clients only.
+                RateLimitPartition<string> partition =
+                    RateLimitPartition.GetTokenBucketLimiter(key, _ => globalLimit);
+
+                return partition;
             }
 
+            // Picks the bucket of a request to login or registration: always by IP address, never
+            // by user, because whoever guesses passwords has no token yet.
             RateLimitPartition<string> AuthenticationPartition(HttpContext context)
             {
                 string key = ClientAddress(context);
 
-                return RateLimitPartition.GetFixedWindowLimiter(key, _ => authenticationLimit);
+                RateLimitPartition<string> partition =
+                    RateLimitPartition.GetTokenBucketLimiter(key, _ => authenticationLimit);
+
+                return partition;
             }
         }
 

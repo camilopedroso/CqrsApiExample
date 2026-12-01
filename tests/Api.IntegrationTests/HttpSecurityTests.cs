@@ -108,10 +108,11 @@ public sealed class HttpSecurityTests(ApiFixture api)
     [Trait("Category", "Integration")]
     public async Task Login_Is_Rate_Limited_With_A_Problem_And_Retry_After()
     {
-        // Arrange: two attempts per minute
+        // Arrange: a burst of two attempts, then one a minute
         await using var factory = api.CreateFactory(settings: new Dictionary<string, string?>
         {
-            ["RateLimiting:Authentication:PermitLimit"] = "2"
+            ["RateLimiting:Authentication:TokenLimit"] = "2",
+            ["RateLimiting:Authentication:ReplenishmentPeriod"] = "00:01:00"
         });
         using var client = factory.CreateClient();
         var attempt = new LoginRequest("nobody@doe.com", "wrong password");
@@ -132,10 +133,12 @@ public sealed class HttpSecurityTests(ApiFixture api)
     [Trait("Category", "Integration")]
     public async Task Global_Limit_Counts_Requests_Per_User()
     {
-        // Arrange: three requests per minute for everyone
+        // Arrange: a burst of three requests, then one a minute, for everyone
         await using var factory = api.CreateFactory(settings: new Dictionary<string, string?>
         {
-            ["RateLimiting:Global:PermitLimit"] = "3"
+            ["RateLimiting:Global:TokenLimit"] = "3",
+            ["RateLimiting:Global:TokensPerPeriod"] = "1",
+            ["RateLimiting:Global:ReplenishmentPeriod"] = "00:01:00"
         });
         using var busy = factory.CreateAuthenticatedClient(role: UserRole.Admin);
         using var other = factory.CreateAuthenticatedClient(role: UserRole.Admin);

@@ -372,10 +372,11 @@ Authorization: Bearer not.a.token
 #      when the API starts again.
 #
 #  8.5 Rate limits: 429 Request.TooManyRequests with Retry-After
-#      Login and registration allow 10 requests per minute per IP address
-#      (RateLimiting:Authentication); run 1.2 eleven times in a row and the
-#      last answer is 429. Every other request counts against a per-user (or
-#      per-IP when anonymous) limit of 300 per minute.
+#      Token buckets. Login and registration allow a burst of 10 requests per
+#      IP address, then one every 6 seconds (RateLimiting:Authentication); run
+#      1.2 eleven times in a row and the last answer is 429. Every other request
+#      counts against a per-user (or per-IP when anonymous) bucket of 300,
+#      refilled 5 a second.
 #
 #  8.6 Security headers
 #      Every response carries X-Content-Type-Options: nosniff,

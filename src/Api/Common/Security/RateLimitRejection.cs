@@ -14,7 +14,7 @@ internal static class RateLimitRejection
 {
     public static ValueTask OnRejectedAsync(OnRejectedContext context, CancellationToken cancellationToken)
     {
-        // The fixed window limiter knows when its window resets; Retry-After is in whole seconds.
+        // The token bucket limiter knows when its next token arrives; Retry-After is in whole seconds.
         bool hasRetryAfter = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter);
 
         if (hasRetryAfter)

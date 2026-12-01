@@ -174,8 +174,8 @@ Mais detalhes:
 | `Jwt:SigningKey` | pelo menos 32 bytes; assina e valida os tokens | nenhum fora de Development |
 | `Jwt:Issuer`, `Jwt:Audience` | emissor e audiência do token | `CqrsApiExample`, `CqrsApiExample.Api` |
 | `Jwt:AccessTokenLifetime` | `hh:mm:ss` | `00:30:00` |
-| `RateLimiting:Global` | `PermitLimit`, `Window` por usuário (ou IP) | `300` por `00:01:00` |
-| `RateLimiting:Authentication` | login e cadastro, por IP | `10` por `00:01:00` |
+| `RateLimiting:Global` | token bucket por usuário (ou IP): `TokenLimit` (rajada), `TokensPerPeriod`, `ReplenishmentPeriod` | `300`, depois `5` por `00:00:01` |
+| `RateLimiting:Authentication` | login e cadastro, por IP (mesmas chaves) | `10`, depois `1` por `00:00:06` |
 | `Cors:AllowedOrigins` | origens de navegador que podem chamar a API | nenhuma |
 
 A chave de assinatura é como a connection string: não está no `appsettings.json`, então cada

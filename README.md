@@ -170,8 +170,8 @@ More detail:
 | `Jwt:SigningKey` | at least 32 bytes; signs and validates tokens | none outside Development |
 | `Jwt:Issuer`, `Jwt:Audience` | token issuer and audience | `CqrsApiExample`, `CqrsApiExample.Api` |
 | `Jwt:AccessTokenLifetime` | `hh:mm:ss` | `00:30:00` |
-| `RateLimiting:Global` | `PermitLimit`, `Window` per user (or IP) | `300` per `00:01:00` |
-| `RateLimiting:Authentication` | login and registration, per IP | `10` per `00:01:00` |
+| `RateLimiting:Global` | token bucket per user (or IP): `TokenLimit` (burst), `TokensPerPeriod`, `ReplenishmentPeriod` | `300`, then `5` per `00:00:01` |
+| `RateLimiting:Authentication` | login and registration, per IP (same keys) | `10`, then `1` per `00:00:06` |
 | `Cors:AllowedOrigins` | browser origins allowed to call the API | none |
 
 The signing key is like the connection string: not in `appsettings.json`, so every environment
