@@ -15,6 +15,11 @@ public enum ErrorType
     Forbidden
 }
 
+/// <summary>
+///     Descreve por que uma operação falhou, como valor e não como exceção: as falhas
+///     esperadas do domínio voltam dentro de um resultado. Crie-o pelos métodos de
+///     fábrica (<c>Error.Validation</c>, <c>Error.NotFound</c>...), que já definem o tipo.
+/// </summary>
 /// <param name="Code">Identificador estável no formato <c>Area.Name</c>, por exemplo <c>User.InvalidEmail</c>.</param>
 /// <param name="Description">Mensagem legível por pessoas.</param>
 /// <param name="Type">Tipo de falha; a API o converte num status code.</param>
