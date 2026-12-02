@@ -23,7 +23,7 @@ public class LayerDependencyTests
                                   "Microsoft.AspNetCore",
                                   "Microsoft.Extensions")
              .GetResult()
-             .ShouldPass("the domain must be persistence-ignorant and framework-free");
+             .ShouldPass("o domínio não sabe de persistência nem de frameworks");
     }
 
     [Fact]
@@ -34,7 +34,7 @@ public class LayerDependencyTests
              .ShouldNot()
              .HaveDependencyOnAny("CqrsApiExample.Application", "CqrsApiExample.Infrastructure", "CqrsApiExample.Api", "CqrsApiExample.Contracts")
              .GetResult()
-             .ShouldPass("the domain is the innermost layer");
+             .ShouldPass("o domínio é a camada mais interna");
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public class LayerDependencyTests
         Layers.Domain.GetReferencedAssemblies()
               .Select(reference => reference.Name)
               .Should().OnlyContain(name => name!.StartsWith("System"),
-                                    "the domain project must not reference any package or project");
+                                    "o projeto do domínio não referencia nenhum pacote nem outro projeto");
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public class LayerDependencyTests
                  .ShouldNot()
                  .HaveDependencyOnAny("MediatR")
                  .GetResult()
-                 .ShouldPass($"{layer.GetName().Name} uses the project's own request handlers and decorators");
+                 .ShouldPass($"{layer.GetName().Name} usa os handlers e decorators do próprio projeto");
         }
     }
 
@@ -74,7 +74,7 @@ public class LayerDependencyTests
                                   "Microsoft.Data.SqlClient",
                                   "Microsoft.AspNetCore")
              .GetResult()
-             .ShouldPass("the application defines abstractions and the outer layers implement them");
+             .ShouldPass("a Application define as abstrações e as camadas de fora as implementam");
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public class LayerDependencyTests
              .ShouldNot()
              .HaveDependencyOnAny("CqrsApiExample.Api", "CqrsApiExample.Contracts", "Microsoft.AspNetCore")
              .GetResult()
-             .ShouldPass("the infrastructure must not depend on the presentation layer");
+             .ShouldPass("a Infrastructure não depende da camada de apresentação");
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public class LayerDependencyTests
              .ShouldNot()
              .HaveDependencyOnAny("CqrsApiExample.Domain", "CqrsApiExample.Application", "CqrsApiExample.Infrastructure", "CqrsApiExample.Api")
              .GetResult()
-             .ShouldPass("the HTTP contracts are plain DTOs shared with API clients");
+             .ShouldPass("os contratos HTTP são DTOs simples, que os clientes da API podem compartilhar");
     }
 
     [Fact]
@@ -109,6 +109,6 @@ public class LayerDependencyTests
                                   "CqrsApiExample.Infrastructure.Persistence",
                                   "Microsoft.EntityFrameworkCore")
              .GetResult()
-             .ShouldPass("the API works with read models and contracts; entities stay in the application layer");
+             .ShouldPass("a API trabalha com read models e contratos; as entidades ficam na Application");
     }
 }

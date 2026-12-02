@@ -8,6 +8,6 @@ internal static class ArchitectureAssertions
     public static void ShouldPass(this TestResult result, string because)
     {
         var failingTypes = result.FailingTypes?.Select(type => type.FullName) ?? [];
-        result.IsSuccessful.Should().BeTrue($"{because}. Violations: {string.Join(", ", failingTypes)}");
+        result.IsSuccessful.Should().BeTrue($"{because}. Violações: {string.Join(", ", failingTypes)}");
     }
 }
