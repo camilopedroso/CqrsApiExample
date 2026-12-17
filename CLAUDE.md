@@ -99,7 +99,7 @@ Clean Architecture + CQRS, with no mediator library (MediatR was removed in stag
 - Routes with ids use constraints (`{id:guid}`) and typed parameters. A non-GUID id therefore gets a 404 `Request.NotFound` from routing, and `Guid.Empty` gets a 400 `User.InvalidId` from the validator.
 - Time comes from the built-in `TimeProvider` (registered as `TimeProvider.System`). Don't reintroduce a custom date provider.
 - The project was refactored in stages: persistence-ignorant domain, own `Result<T>`, unit of work and migrations, CQRS read side, error handling and validation codes, domain events, API, build hygiene, tests, SQL Server + Docker, consistent framework-level errors and SQL retries, the transactional outbox, and the removal of MediatR (own handlers and decorators). The git history was squashed into a single commit before the repository went public, so the stages are no longer in git.
-- In Development, EF's SQL command log (`Microsoft.EntityFrameworkCore.Database.Command`) is at `Warning` in `appsettings.Development.json`, because the outbox polls every 2 s and would flood the log. Set it to `Information` temporarily to see the SQL.
+- EF's SQL command log (`Microsoft.EntityFrameworkCore.Database.Command`) is at `Warning` in both `appsettings.json` and `appsettings.Development.json`, because the outbox polls every 2 s and would flood the log (in Azure it also filled the container log and the Log Analytics daily cap). Set it to `Information` temporarily to see the SQL.
 
 ## Tests
 
