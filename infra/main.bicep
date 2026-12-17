@@ -82,6 +82,7 @@ var identityName = 'id-${namePrefix}-${suffix}'
 var registryName = 'cr${namePrefix}${suffix}'
 var environmentName = 'cae-${namePrefix}-${suffix}'
 var containerAppName = 'ca-${namePrefix}-${suffix}'
+var appConfigName = 'appcs-${namePrefix}-${suffix}'
 
 var jwtSecretName = 'Jwt-SigningKey'
 
@@ -90,6 +91,10 @@ var jwtSecretName = 'Jwt-SigningKey'
 var keyVaultSecretsUserRoleId = '4633458b-17de-408a-b874-0445c86b69e6'
 // "AcrPull": só baixa imagens.
 var acrPullRoleId = '7f951dda-4ed3-4680-a7ca-43fe172d538d'
+// App Configuration Data Reader: lê chaves e feature flags.
+var appConfigDataReaderRoleId = '516239f1-63e1-4d78-a4de-a74fb236a071'
+// App Configuration Data Owner: lê e grava (para o admin mudar as flags).
+var appConfigDataOwnerRoleId = '5ae67dd6-50cb-40e7-96ff-dc2bfa4b606b'
 
 var deployApp = !empty(containerImage)
 
@@ -223,6 +228,51 @@ resource identityPullsImages 'Microsoft.Authorization/roleAssignments@2022-04-01
     )
     principalId: identity.properties.principalId
     principalType: 'ServicePrincipal'
+  }
+}
+
+// ----------------------------------------------------------------------------
+// App Configuration (configuração central e feature flags)
+// ----------------------------------------------------------------------------
+
+// Free: uma store por assinatura, 10 MB e 1.000 requisições por dia, sem
+// custo. Sem chaves de acesso: só identidades do Entra, com papéis.
+resource appConfig 'Microsoft.AppConfiguration/configurationStores@2024-05-01' = {
+  name: appConfigName
+  location: location
+  sku: {
+    name: 'free'
+  }
+  properties: {
+    disableLocalAuth: true
+  }
+}
+
+resource identityReadsConfiguration 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(appConfig.id, identity.id, appConfigDataReaderRoleId)
+  scope: appConfig
+  properties: {
+    roleDefinitionId: subscriptionResourceId(
+      'Microsoft.Authorization/roleDefinitions',
+      appConfigDataReaderRoleId
+    )
+    principalId: identity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+// O admin (o mesmo do SQL) cria e muda as feature flags pela Azure CLI ou
+// pelo portal.
+resource adminManagesConfiguration 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(appConfig.id, sqlAdminObjectId, appConfigDataOwnerRoleId)
+  scope: appConfig
+  properties: {
+    roleDefinitionId: subscriptionResourceId(
+      'Microsoft.Authorization/roleDefinitions',
+      appConfigDataOwnerRoleId
+    )
+    principalId: sqlAdminObjectId
+    principalType: sqlAdminPrincipalType
   }
 }
 
@@ -393,6 +443,17 @@ resource containerApp 'Microsoft.App/containerApps@2024-03-01' = if (deployApp) 
               name: 'APPLICATIONINSIGHTS_CONNECTION_STRING'
               value: appInsights.properties.ConnectionString
             }
+            {
+              // Liga o App Configuration na API (configuração e flags).
+              name: 'AppConfiguration__Endpoint'
+              value: appConfig.properties.endpoint
+            }
+            {
+              // Qual identidade o DefaultAzureCredential usa: a app tem só
+              // uma user-assigned, mas sem isto ele não sabe qual pedir.
+              name: 'AZURE_CLIENT_ID'
+              value: identity.properties.clientId
+            }
           ])
         }
       ]
@@ -407,6 +468,7 @@ resource containerApp 'Microsoft.App/containerApps@2024-03-01' = if (deployApp) 
   dependsOn: [
     identityReadsSecrets
     identityPullsImages
+    identityReadsConfiguration
   ]
 }
 
@@ -421,6 +483,7 @@ output sqlServerFqdn string = sqlServer.properties.fullyQualifiedDomainName
 output sqlDatabaseName string = sqlDatabase.name
 output keyVaultName string = keyVault.name
 output appInsightsName string = appInsights.name
+output appConfigName string = appConfig.name
 output containerAppName string = containerAppName
 output containerAppUrl string = deployApp
   ? 'https://${containerApp!.properties.configuration.ingress.fqdn}'

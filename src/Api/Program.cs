@@ -1,3 +1,4 @@
+using CqrsApiExample.Api.Common.Configuration;
 using CqrsApiExample.Api.Common.Security;
 using CqrsApiExample.Application;
 using CqrsApiExample.Infrastructure;
@@ -16,6 +17,9 @@ public class Program
     {
         var builder = WebApplication.CreateBuilder(args);
         {
+            // Configuração e feature flags do App Configuration, se houver.
+            builder.AddAppConfigurationIfConfigured();
+
             builder.Services.AddPresentation()
                             .AddApplication()
                             .AddInfrastructure()
@@ -38,6 +42,8 @@ public class Program
             app.UseStatusCodePages();
             // nosniff, proibição de frames, sem referrer e uma CSP em toda resposta, incluindo as de erro.
             app.UseMiddleware<SecurityHeadersMiddleware>();
+            // Relê o App Configuration (sem esperar) quando passa o intervalo.
+            app.UseAppConfigurationIfConfigured();
 
             if (app.Environment.IsDevelopment())
             {

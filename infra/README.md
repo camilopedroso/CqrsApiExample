@@ -27,6 +27,7 @@ cota e ainda escala até zero.
 | Container Registry | Basic | Cerca de US$ 5/mês, cobrado por dia. |
 | Azure SQL Database | Serverless, oferta gratuita | US$ 0 até 100.000 vCore-segundos e 32 GB por mês; ao esgotar, o banco **pausa** até o mês seguinte (não cobra). Um banco gratuito por assinatura. |
 | Key Vault | Standard | Centavos (cobra por operação). |
+| App Configuration | Free | US$ 0 (1.000 requisições/dia, 10 MB). Uma store Free por assinatura. |
 | Log Analytics + Application Insights | Por GB | 5 GB/mês grátis; o workspace tem teto de 0,1 GB/dia. |
 
 **Atenção ao banco gratuito:** o outbox da API consulta o banco a cada 2 s,
@@ -253,7 +254,42 @@ para aparecer na claim `roles`, e a Azure CLI guarda o token em cache: um
 token pedido antes disso continua sem o papel até expirar (por isso o
 `.default`, que é outra entrada no cache).
 
-## 10. Apagar tudo
+## 10. Feature flag no App Configuration
+
+O Bicep cria uma store do App Configuration (sem chaves de acesso: só
+identidades do Entra) e passa o endereço para a API em
+`AppConfiguration__Endpoint`. A identidade da API lê a store (papel *App
+Configuration Data Reader*), e você, o admin, pode mudar as flags (*Data
+Owner*).
+
+A flag `WelcomeEmail` liga e desliga o email de boas-vindas. Sem ela na
+store, vale o `appsettings.json` (ligada). Criar e ligar:
+
+```powershell
+$store = az deployment group show --resource-group $rg --name main `
+  --query properties.outputs.appConfigName.value -o tsv
+az appconfig feature set --name $store --feature WelcomeEmail `
+  --auth-mode login --yes
+az appconfig feature enable --name $store --feature WelcomeEmail `
+  --auth-mode login --yes
+```
+
+O papel pode levar um ou dois minutos para valer: um `403` logo depois do
+deploy some ao repetir.
+
+Ver a mudança sem deploy: desligue a flag
+(`az appconfig feature disable ...`), espere 30 s (o intervalo de refresh)
+e faça duas requisições: a primeira dispara a releitura, e um cadastro feito
+depois dela não recebe o email. No Application Insights:
+
+```kusto
+AppTraces
+| where TimeGenerated > ago(30m)
+| where Message has "Boas-vindas"
+| project TimeGenerated, Message
+```
+
+## 11. Apagar tudo
 
 ```powershell
 az group delete --name $rg --yes

@@ -5,6 +5,7 @@ using CqrsApiExample.Application.Common.Events;
 using CqrsApiExample.Application.Common.Messaging;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.FeatureManagement;
 using Implementation = (System.Type Interface, System.Type Type);
 
 namespace CqrsApiExample.Application;
@@ -35,6 +36,10 @@ public static class DependencyInjection
         // Usado pelo outbox (Infrastructure) para rodar os handlers de cada evento gravado.
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         AddDomainEventHandlers(services, assembly);
+
+        // Feature flags (IFeatureManager), lidas da seção FeatureManagement
+        // da configuração: o appsettings.json ou o Azure App Configuration.
+        services.AddFeatureManagement();
 
         // As mensagens de validação não podem depender da cultura da máquina que roda a API.
         // Toda regra define a própria mensagem (WithMessage); esta cultura só vale para uma regra

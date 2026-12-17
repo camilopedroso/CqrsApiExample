@@ -1,8 +1,10 @@
 using CqrsApiExample.Application.Common.Events;
+using CqrsApiExample.Application.Common.Features;
 using CqrsApiExample.Application.Common.Interfaces.Notifications;
 using CqrsApiExample.Application.Users.Events;
 using CqrsApiExample.Domain.UserAggregate.Events;
 using FluentAssertions;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 
@@ -58,7 +60,18 @@ public class DomainEventDispatcherTests
 
     private ServiceProvider BuildProvider()
     {
+        // A flag ligada, como no appsettings.json da API: sem ela o handler
+        // do email termina sem enviar.
+        Dictionary<string, string?> settings = new()
+        {
+            [$"FeatureManagement:{FeatureFlags.WelcomeEmail}"] = "true"
+        };
+        IConfiguration configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(settings)
+            .Build();
+
         var services = new ServiceCollection();
+        services.AddSingleton(configuration);
         services.AddLogging();
         services.AddApplication();
         services.AddSingleton(_emailSender.Object);
