@@ -17,7 +17,7 @@ namespace CqrsApiExample.Infrastructure.Persistence.Instrumentation;
 internal sealed class PersistenceInstrumentation(IOptions<PersistenceOptions> options,
                                                  ILogger<PersistenceInstrumentation> logger)
 {
-    public const string MeterName = "CqrsApiExample.Persistence";
+    public const string MeterName = PersistenceMeter.Name;
     public const string DurationInstrumentName = "cqrsapi.persistence.operation.duration";
 
     private static readonly Meter Meter = new(MeterName);

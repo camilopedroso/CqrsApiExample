@@ -19,7 +19,8 @@ public class Program
             builder.Services.AddPresentation()
                             .AddApplication()
                             .AddInfrastructure()
-                            .AddPersistence(builder.Configuration);
+                            .AddPersistence(builder.Configuration)
+                            .AddObservability(builder.Configuration);
 
             // Só no Kestrel: o servidor de testes (WebApplicationFactory) ignora estes limites.
             builder.WebHost.ConfigureKestrel(kestrel =>

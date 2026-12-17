@@ -7,6 +7,7 @@ using CqrsApiExample.Api.Common.Security;
 using CqrsApiExample.Application.Common.Interfaces.Authentication;
 using CqrsApiExample.Domain.Common.Results;
 using CqrsApiExample.Infrastructure.Authentication;
+using CqrsApiExample.Infrastructure.Persistence.Instrumentation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors.Infrastructure;
@@ -16,6 +17,9 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.Net.Http.Headers;
+using Microsoft.OpenTelemetry;
+using OpenTelemetry;
+using OpenTelemetry.Metrics;
 
 namespace CqrsApiExample.Api;
 
@@ -37,6 +41,11 @@ public static class DependencyInjection
     // Chave de configuração das origens de navegador permitidas pelo CORS (um array).
     private const string AllowedOriginsKey = "Cors:AllowedOrigins";
 
+    // A variável de ambiente que o App Service e a distro do OpenTelemetry
+    // usam para a connection string do Application Insights.
+    private const string ApplicationInsightsConnectionStringKey =
+        "APPLICATIONINSIGHTS_CONNECTION_STRING";
+
     public static IServiceCollection AddPresentation(this IServiceCollection services)
     {
         AddControllers(services);
@@ -54,6 +63,63 @@ public static class DependencyInjection
         });
 
         return services;
+    }
+
+    /// <summary>
+    ///     Envia traces, métricas e logs ao Application Insights (Azure
+    ///     Monitor) pelo OpenTelemetry, só quando há uma connection string
+    ///     configurada.
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///         Por quê: sem a connection string (máquina local, testes) nada
+    ///         é registrado, então a API se comporta como antes, sem tentar
+    ///         enviar telemetria a lugar nenhum.
+    ///     </para>
+    ///     <para>
+    ///         O que é coletado: requisições do ASP.NET Core, chamadas ao SQL
+    ///         Server (SqlClient, usado pelo EF Core e pelo ADO.NET), chamadas
+    ///         HTTP de saída, os logs do <c>ILogger</c> e o meter
+    ///         <see cref="PersistenceMeter.Name"/> (duração de cada operação de
+    ///         persistência, por provider).
+    ///     </para>
+    ///     <para>
+    ///         Onde configurar: a variável de ambiente
+    ///         <c>APPLICATIONINSIGHTS_CONNECTION_STRING</c>, que o App Service
+    ///         define ao ligar o Application Insights.
+    ///     </para>
+    /// </remarks>
+    public static IServiceCollection AddObservability(
+        this IServiceCollection services,
+        IConfiguration configs)
+    {
+        string? connectionString =
+            configs[ApplicationInsightsConnectionStringKey];
+
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            return services;
+        }
+
+        // A distro só acompanha os meters que conhece (ASP.NET Core,
+        // HttpClient); os da aplicação precisam ser assinados pelo nome.
+        services.ConfigureOpenTelemetryMeterProvider(AddPersistenceMeter);
+
+        IOpenTelemetryBuilder openTelemetry = services.AddOpenTelemetry();
+        openTelemetry.UseMicrosoftOpenTelemetry(ConfigureDistro);
+
+        return services;
+
+        static void AddPersistenceMeter(MeterProviderBuilder metrics) =>
+            metrics.AddMeter(PersistenceMeter.Name);
+
+        // Exporters explícito: sem ele, a distro decide sozinha para onde
+        // enviar; aqui o destino é sempre o Azure Monitor.
+        void ConfigureDistro(MicrosoftOpenTelemetryOptions options)
+        {
+            options.Exporters = ExportTarget.AzureMonitor;
+            options.AzureMonitor.ConnectionString = connectionString;
+        }
     }
 
     /// <summary>

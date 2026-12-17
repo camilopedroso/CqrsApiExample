@@ -44,6 +44,13 @@
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.13" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.13" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.13" />
+    <!--
+      Microsoft OpenTelemetry Distro: OpenTelemetry (traces, metrics, logs)
+      with the Azure Monitor exporter. It replaces
+      Azure.Monitor.OpenTelemetry.AspNetCore as Microsoft's recommended distro
+      for .NET; don't use both in one app.
+    -->
+    <PackageVersion Include="Microsoft.OpenTelemetry" Version="1.2.0" />
     <PackageVersion Include="Swashbuckle.AspNetCore.SwaggerUI" Version="10.3.0" />
   </ItemGroup>
 
