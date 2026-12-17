@@ -59,6 +59,11 @@ param jwtSigningKey string = ''
 @description('Imagem da API no registry (ex.: cr...azurecr.io/api:v1).')
 param containerImage string = ''
 
+// O registro da API no Entra ID (veja o README). Vazio: a API só aceita o
+// próprio token.
+@description('Client id do registro da API no Entra ID, ou vazio.')
+param entraIdClientId string = ''
+
 // ----------------------------------------------------------------------------
 // Nomes
 // ----------------------------------------------------------------------------
@@ -87,6 +92,20 @@ var keyVaultSecretsUserRoleId = '4633458b-17de-408a-b874-0445c86b69e6'
 var acrPullRoleId = '7f951dda-4ed3-4680-a7ca-43fe172d538d'
 
 var deployApp = !empty(containerImage)
+
+// Variáveis da API para aceitar tokens do Entra ID (só se configurado).
+var entraIdEnv = empty(entraIdClientId)
+  ? []
+  : [
+      {
+        name: 'EntraId__TenantId'
+        value: tenant().tenantId
+      }
+      {
+        name: 'EntraId__ClientId'
+        value: entraIdClientId
+      }
+    ]
 
 // ----------------------------------------------------------------------------
 // Observabilidade
@@ -348,7 +367,7 @@ resource containerApp 'Microsoft.App/containerApps@2024-03-01' = if (deployApp) 
             cpu: json('0.25')
             memory: '0.5Gi'
           }
-          env: [
+          env: concat(entraIdEnv, [
             {
               name: 'ASPNETCORE_ENVIRONMENT'
               value: 'Production'
@@ -374,7 +393,7 @@ resource containerApp 'Microsoft.App/containerApps@2024-03-01' = if (deployApp) 
               name: 'APPLICATIONINSIGHTS_CONNECTION_STRING'
               value: appInsights.properties.ConnectionString
             }
-          ]
+          ])
         }
       ]
       // Até zero réplicas sem tráfego (sem custo e o banco pode pausar);

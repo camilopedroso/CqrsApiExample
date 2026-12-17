@@ -181,7 +181,79 @@ ContainerAppConsoleLogs_CL
 | project TimeGenerated, Log_s
 ```
 
-## 9. Apagar tudo
+## 9. Aceitar tokens do Microsoft Entra ID
+
+Além do próprio login (`POST /api/auth/login`), a API aceita tokens
+emitidos pelo Entra ID para o registro dela. O papel vem de uma **app role**
+`Admin`, atribuída no Entra a usuários ou a aplicações (client credentials).
+
+Registrar a API (uma vez):
+
+```powershell
+$app = az ad app create --display-name "CqrsApiExample API" `
+  --sign-in-audience AzureADMyOrg --query "{appId:appId, id:id}" | ConvertFrom-Json
+$scopeId = [guid]::NewGuid().ToString()
+$roleId = [guid]::NewGuid().ToString()
+
+# Tokens v2, o escopo access_as_user (delegado) e a app role Admin.
+$body = @{
+  identifierUris = @("api://$($app.appId)")
+  api = @{
+    requestedAccessTokenVersion = 2
+    oauth2PermissionScopes = @(@{
+      id = $scopeId; value = "access_as_user"; type = "User"; isEnabled = $true
+      adminConsentDisplayName = "Acessar a CqrsApiExample API"
+      adminConsentDescription = "Permite chamar a API em nome do usuario."
+      userConsentDisplayName = "Acessar a CqrsApiExample API"
+      userConsentDescription = "Permite chamar a API em seu nome." })
+  }
+  appRoles = @(@{
+    id = $roleId; value = "Admin"; displayName = "Admin"; isEnabled = $true
+    description = "Pode ler todos os usuarios da API."
+    allowedMemberTypes = @("User", "Application") })
+} | ConvertTo-Json -Depth 6
+$body | Set-Content "$env:TEMP\entra-app.json" -Encoding utf8
+az rest --method patch `
+  --url "https://graph.microsoft.com/v1.0/applications/$($app.id)" `
+  --body "@$env:TEMP\entra-app.json" --headers "Content-Type=application/json"
+
+# Pré-autoriza a Azure CLI no escopo (só para testar pela linha de comando).
+$azureCli = "04b07795-8ddb-461a-bbee-02f9e1bf7b46"
+$pre = @{ api = @{ preAuthorizedApplications = @(@{
+  appId = $azureCli; delegatedPermissionIds = @($scopeId) }) } } | ConvertTo-Json -Depth 5
+$pre | Set-Content "$env:TEMP\entra-app.json" -Encoding utf8
+az rest --method patch `
+  --url "https://graph.microsoft.com/v1.0/applications/$($app.id)" `
+  --body "@$env:TEMP\entra-app.json" --headers "Content-Type=application/json"
+
+# O service principal (a "instância" do registro no tenant) e a app role
+# Admin para você.
+$sp = az ad sp create --id $app.appId --query id -o tsv
+$assign = @{ principalId = $me.id; resourceId = $sp; appRoleId = $roleId } | ConvertTo-Json
+$assign | Set-Content "$env:TEMP\entra-app.json" -Encoding utf8
+az rest --method post `
+  --url "https://graph.microsoft.com/v1.0/servicePrincipals/$sp/appRoleAssignedTo" `
+  --body "@$env:TEMP\entra-app.json" --headers "Content-Type=application/json"
+```
+
+Ligar na API: repita a segunda passada (passo 7) com
+`entraIdClientId=$($app.appId)`. O Bicep passa `EntraId__TenantId` e
+`EntraId__ClientId` para o container.
+
+Testar com um token do Entra pedido pela Azure CLI:
+
+```powershell
+$token = az account get-access-token --scope "api://$($app.appId)/.default" `
+  --query accessToken -o tsv
+Invoke-WebRequest "$url/api/users" -Headers @{ Authorization = "Bearer $token" }
+```
+
+Com a app role, `200`; sem ela, `403`. A atribuição leva alguns minutos
+para aparecer na claim `roles`, e a Azure CLI guarda o token em cache: um
+token pedido antes disso continua sem o papel até expirar (por isso o
+`.default`, que é outra entrada no cache).
+
+## 10. Apagar tudo
 
 ```powershell
 az group delete --name $rg --yes
@@ -191,3 +263,6 @@ O Key Vault fica "apagado temporariamente" por 7 dias com o nome
 reservado (proteção contra exclusão). Para recriar o ambiente antes disso,
 use outro nome de grupo de recursos (o sufixo dos nomes vem dele) ou
 recupere o cofre com `az keyvault recover --name <nome>`.
+
+O registro no Entra ID fica fora do grupo de recursos: apague-o com
+`az ad app delete --id <appId>`.

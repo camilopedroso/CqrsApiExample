@@ -8,6 +8,7 @@ using CqrsApiExample.Application.Common.Interfaces.Authentication;
 using CqrsApiExample.Domain.Common.Results;
 using CqrsApiExample.Infrastructure.Authentication;
 using CqrsApiExample.Infrastructure.Persistence.Instrumentation;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors.Infrastructure;
@@ -248,8 +249,22 @@ public static class DependencyInjection
     /// </remarks>
     private static void AddAuthentication(IServiceCollection services)
     {
-        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-                .AddJwtBearer();
+        // O scheme padrão só encaminha: para o validador do token próprio
+        // ou, quando o token vem do Entra ID, para o validador do Entra.
+        services.AddAuthentication(BearerSchemeSelector.PolicyScheme)
+                .AddJwtBearer(BearerSchemeSelector.LocalScheme)
+                .AddJwtBearer(BearerSchemeSelector.EntraIdScheme)
+                .AddPolicyScheme(BearerSchemeSelector.PolicyScheme,
+                                 "Token da API ou do Entra ID",
+                                 ConfigurePolicyScheme);
+
+        // Opcional: sem a seção EntraId, só o token próprio é aceito.
+        services.AddOptions<EntraIdOptions>()
+                .BindConfiguration(EntraIdOptions.SectionName);
+
+        services.AddOptions<JwtBearerOptions>(
+                    BearerSchemeSelector.EntraIdScheme)
+                .Configure<IOptions<EntraIdOptions>>(ConfigureEntraIdBearer);
 
         // Configurado a partir de JwtOptions (lido e validado pelo AddInfrastructure) no primeiro uso,
         // para os testes poderem mudar as configurações depois que o AddPresentation roda.
@@ -292,6 +307,54 @@ public static class DependencyInjection
                 NameClaimType = AccessTokenClaims.Subject,
                 // O ClaimsPrincipal.IsInRole (e o [Authorize(Roles = ...)]) leem esta claim.
                 RoleClaimType = AccessTokenClaims.Role
+            };
+        }
+
+        static void ConfigurePolicyScheme(PolicySchemeOptions policy)
+        {
+            policy.ForwardDefaultSelector = SelectScheme;
+        }
+
+        // Roda a cada requisição: lê as opções do Entra e o header.
+        static string SelectScheme(HttpContext context)
+        {
+            EntraIdOptions entraId = context.RequestServices
+                .GetRequiredService<IOptions<EntraIdOptions>>()
+                .Value;
+            string? authorization = context.Request.Headers.Authorization;
+
+            string scheme = BearerSchemeSelector.Select(authorization, entraId);
+
+            return scheme;
+        }
+
+        // Por quê não há chave aqui: a authority (o tenant) publica as chaves
+        // públicas que assinam os tokens, e o JwtBearer as baixa e renova
+        // sozinho (OpenID Connect discovery).
+        static void ConfigureEntraIdBearer(JwtBearerOptions bearer,
+                                           IOptions<EntraIdOptions> options)
+        {
+            EntraIdOptions entraId = options.Value;
+
+            if (!entraId.IsConfigured)
+            {
+                return;
+            }
+
+            bearer.Authority = entraId.Issuer;
+            bearer.MapInboundClaims = false;
+
+            bearer.TokenValidationParameters = new TokenValidationParameters
+            {
+                ValidIssuer = entraId.Issuer,
+                // Tokens v2: a audiência é o client id do registro da API.
+                ValidAudience = entraId.ClientId,
+                ClockSkew = TimeSpan.FromSeconds(30),
+                // oid: o id do objeto (usuário ou aplicação) no Entra.
+                NameClaimType = EntraIdClaims.ObjectId,
+                // As app roles atribuídas no Entra chegam na claim "roles":
+                // a app role "Admin" vale como o UserRole.Admin da API.
+                RoleClaimType = EntraIdClaims.Roles
             };
         }
     }
