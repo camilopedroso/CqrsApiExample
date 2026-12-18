@@ -31,7 +31,8 @@ internal enum AdoWriteMode
 
 /// <summary>
 ///     Versão ADO.NET da <c>UnitOfWork</c>. Insere os agregados adicionados neste
-///     escopo e seus eventos de domínio (como linhas do outbox) numa só transação, então a
+///     escopo, atualiza os carregados que mudaram, e grava os eventos de
+///     domínio (como linhas do outbox) numa só transação, então a
 ///     garantia do outbox é a mesma do EF Core: os eventos existem se, e somente se,
 ///     as alterações foram confirmadas. O <see cref="AdoWriteMode"/> decide se
 ///     isso leva uma ida e volta ou uma por comando.
@@ -39,9 +40,13 @@ internal enum AdoWriteMode
 /// <remarks>
 ///     Usada quando <c>Persistence:Provider</c> é <c>Ado</c>. Scoped, como o
 ///     <see cref="AggregateChangeSet"/> que ela compartilha com o <c>AdoUserRepository</c>: o repositório
-///     só adiciona ao change set, e esta classe converte os agregados em data models
-///     (<see cref="DataModelMapper"/>) e os grava. Hoje só há suporte a inserts;
-///     um novo data model precisa de um caso em <see cref="Insert(AuditableDataModel, string)"/>.
+///     registra no change set o que adiciona e o que carrega, e esta classe
+///     converte os agregados em data models (<see cref="DataModelMapper"/>)
+///     e os grava. Um carregado só gera UPDATE se o data model dele mudou
+///     (<see cref="AuditableDataModel.HasSameValuesAs"/>). Um novo data model
+///     precisa de um caso em <see cref="Insert(AuditableDataModel, string)"/>
+///     e em <see cref="Update(AuditableDataModel, string)"/>. Deletes ainda
+///     não existem.
 ///     As migrations do EF são donas do schema, então o SQL abaixo precisa acompanhá-las.
 /// </remarks>
 internal sealed class AdoUnitOfWork(
@@ -56,9 +61,18 @@ internal sealed class AdoUnitOfWork(
 
     public async Task SaveChangesAsync(CancellationToken cancellationToken)
     {
-        List<AggregateRoot> aggregates = [.. changes.Added];
+        List<AggregateRoot> added = [.. changes.Added];
+        List<LoadedAggregate> loaded = [.. changes.Loaded];
 
-        if (aggregates.Count == 0)
+        // Só os carregados que mudaram geram UPDATE: um command que só leu
+        // não escreve nada, e o ModifiedAt não muda à toa.
+        List<LoadedAggregate> changed = [.. loaded.Where(HasChanged)];
+
+        List<AggregateRoot> loadedAggregates = [.. loaded.Select(item => item.Aggregate)];
+        List<AggregateRoot> aggregates = [.. added, .. loadedAggregates];
+        List<IDomainEvent> domainEvents = [.. aggregates.SelectMany(aggregate => aggregate.GetDomainEvents())];
+
+        if (added.Count == 0 && changed.Count == 0 && domainEvents.Count == 0)
         {
             return;
         }
@@ -66,15 +80,16 @@ internal sealed class AdoUnitOfWork(
         // Lido uma vez, para os agregados e suas linhas do outbox terem o mesmo horário.
         DateTime now = timeProvider.GetUtcNow().UtcDateTime;
 
-        // Aqui não há interceptor: CreatedAt/CreatedBy são preenchidos nos
-        // data models, o trabalho que o AuditableEntityInterceptor faz no
-        // EF Core. "By" fica nulo quando ninguém está autenticado.
+        // Aqui não há interceptor: CreatedAt/CreatedBy (inserts) e
+        // ModifiedAt/ModifiedBy (updates) são preenchidos nos data models, o
+        // trabalho que o AuditableEntityInterceptor faz no EF Core. "By" fica
+        // nulo quando ninguém está autenticado.
         Guid? userId = currentUser.Id;
-        List<AuditableDataModel> dataModels = [.. aggregates.Select(ToAuditedDataModel)];
+        List<AuditableDataModel> inserts = [.. added.Select(ToCreatedDataModel)];
+        List<AuditableDataModel> updates = [.. changed.Select(ToModifiedDataModel)];
 
         // A mesma serialização da unit of work do EF: (nome completo do tipo, JSON).
         // Montadas uma vez, fora da retentativa, para toda tentativa inserir os mesmos ids de mensagem.
-        List<IDomainEvent> domainEvents = [.. aggregates.SelectMany(aggregate => aggregate.GetDomainEvents())];
         List<OutboxMessage> outboxMessages = [.. domainEvents.Select(domainEvent => ToOutboxMessage(domainEvent, now))];
 
         try
@@ -95,7 +110,12 @@ internal sealed class AdoUnitOfWork(
         // eventos e o change set os mantém, então nada se perde antes de a requisição terminar.
         // (A unit of work do EF limpa os eventos antes de salvar.)
         aggregates.ForEach(aggregate => aggregate.ClearDomainEvents());
-        changes.Clear();
+        changes.ClearAdded();
+
+        // O que agora está no banco vira o original: um segundo
+        // SaveChangesAsync só grava o que mudar daqui em diante.
+        List<LoadedAggregate> saved = [.. loaded.Select(ToSaved)];
+        changes.ReplaceLoaded(saved);
 
         // Uma tentativa: monta os comandos, abre uma conexão e os executa numa transação.
         async Task SaveOnceAsync(CancellationToken token)
@@ -103,9 +123,10 @@ internal sealed class AdoUnitOfWork(
             // Montados a cada tentativa: um SqlParameter não pode ser adicionado a um segundo comando.
             // Cada comando ganha seu próprio prefixo de parâmetro (a0_, a1_, m0_...), para poderem
             // dividir um único comando no modo Batched.
-            List<Statement> dataModelStatements = [.. dataModels.Select(InsertDataModel)];
+            List<Statement> insertStatements = [.. inserts.Select(InsertDataModel)];
+            List<Statement> updateStatements = [.. updates.Select(UpdateDataModel)];
             List<Statement> outboxStatements = [.. outboxMessages.Select(InsertOutboxMessage)];
-            List<Statement> statements = [.. dataModelStatements, .. outboxStatements];
+            List<Statement> statements = [.. insertStatements, .. updateStatements, .. outboxStatements];
 
             // Conexão do pool, aberta a cada tentativa e devolvida ao pool no fim.
             await using SqlConnection connection = await connections.OpenAsync(token);
@@ -120,13 +141,45 @@ internal sealed class AdoUnitOfWork(
             }
         }
 
-        AuditableDataModel ToAuditedDataModel(AggregateRoot aggregate)
+        AuditableDataModel ToCreatedDataModel(AggregateRoot aggregate)
         {
             AuditableDataModel dataModel = DataModelMapper.ToDataModel(aggregate);
             dataModel.CreatedAt = now;
             dataModel.CreatedBy = userId;
 
             return dataModel;
+        }
+
+        AuditableDataModel ToModifiedDataModel(LoadedAggregate item)
+        {
+            AuditableDataModel dataModel = DataModelMapper.ToDataModel(item.Aggregate);
+            dataModel.ModifiedAt = now;
+            dataModel.ModifiedBy = userId;
+
+            return dataModel;
+        }
+
+        static bool HasChanged(LoadedAggregate item)
+        {
+            AuditableDataModel current = DataModelMapper.ToDataModel(item.Aggregate);
+            bool same = current.HasSameValuesAs(item.Original);
+
+            return !same;
+        }
+
+        static LoadedAggregate ToSaved(LoadedAggregate item)
+        {
+            AuditableDataModel current = DataModelMapper.ToDataModel(item.Aggregate);
+            LoadedAggregate saved = new(item.Aggregate, current);
+
+            return saved;
+        }
+
+        static Statement UpdateDataModel(AuditableDataModel dataModel, int index)
+        {
+            string prefix = $"u{index}_";
+
+            return Update(dataModel, prefix);
         }
 
         static Statement InsertDataModel(AuditableDataModel dataModel, int index)
@@ -241,6 +294,47 @@ internal sealed class AdoUnitOfWork(
             Parameter($"@{p}CreatedAt", SqlDbType.DateTime2, user.CreatedAt),
             // DBNull, não null: um SqlParameter com Value nulo nem é enviado.
             Parameter($"@{p}CreatedBy", SqlDbType.UniqueIdentifier, (object?)user.CreatedBy ?? DBNull.Value)
+        ];
+
+        return new Statement(sql, parameters);
+    }
+
+    // O UPDATE de um data model que mudou. Falha de forma explícita para um
+    // data model que ainda não tem UPDATE, como o Insert.
+    private static Statement Update(AuditableDataModel dataModel, string prefix)
+    {
+        if (dataModel is UserDataModel user)
+        {
+            return UpdateUser(user, prefix);
+        }
+
+        string typeName = dataModel.GetType().Name;
+        throw new NotSupportedException($"O provider ADO.NET ainda não sabe atualizar '{typeName}'.");
+    }
+
+    // Todas as colunas de negócio, mais ModifiedAt/ModifiedBy. CreatedAt e
+    // CreatedBy nunca mudam depois do insert.
+    private static Statement UpdateUser(UserDataModel user, string p)
+    {
+        string sql = $"""
+                      UPDATE [{Schemas.Accounts}].[Users]
+                      SET [Name] = @{p}Name, [Surname] = @{p}Surname, [Email] = @{p}Email,
+                          [PasswordHash] = @{p}PasswordHash, [Role] = @{p}Role,
+                          [ModifiedAt] = @{p}ModifiedAt, [ModifiedBy] = @{p}ModifiedBy
+                      WHERE [Id] = @{p}Id;
+                      """;
+
+        SqlParameter[] parameters =
+        [
+            Parameter($"@{p}Id", SqlDbType.UniqueIdentifier, user.Id),
+            Parameter($"@{p}Name", SqlDbType.NVarChar, user.Name, Name.MaxLength),
+            Parameter($"@{p}Surname", SqlDbType.NVarChar, user.Surname, Surname.MaxLength),
+            Parameter($"@{p}Email", SqlDbType.NVarChar, user.Email, Email.MaxLength),
+            Parameter($"@{p}PasswordHash", SqlDbType.NVarChar, user.PasswordHash, User.PasswordHashMaxLength),
+            Parameter($"@{p}Role", SqlDbType.NVarChar, user.Role.ToString(), UserConfiguration.RoleMaxLength),
+            // DateTime2 explícito, como no insert; o valor sempre existe num update.
+            Parameter($"@{p}ModifiedAt", SqlDbType.DateTime2, user.ModifiedAt!.Value),
+            Parameter($"@{p}ModifiedBy", SqlDbType.UniqueIdentifier, (object?)user.ModifiedBy ?? DBNull.Value)
         ];
 
         return new Statement(sql, parameters);

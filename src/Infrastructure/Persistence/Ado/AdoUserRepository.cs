@@ -57,6 +57,15 @@ internal sealed class AdoUserRepository(SqlConnectionFactory connections, Aggreg
 
         async Task<User?> GetByIdOnceAsync(CancellationToken token)
         {
+            // Já carregado nesta requisição: o mesmo objeto, nunca uma
+            // segunda cópia (identity map).
+            User? alreadyLoaded = changes.FindLoaded<User>(id);
+
+            if (alreadyLoaded is not null)
+            {
+                return alreadyLoaded;
+            }
+
             await using SqlConnection connection = await connections.OpenAsync(token);
             await using SqlCommand command = new(GetByIdSql, connection);
 
@@ -79,6 +88,10 @@ internal sealed class AdoUserRepository(SqlConnectionFactory connections, Aggreg
 
             UserDataModel dataModel = Read(reader);
             User user = DataModelMapper.ToAggregate(dataModel);
+
+            // O data model lido fica como o original: a AdoUnitOfWork
+            // compara com ele para gravar só se o usuário mudou.
+            changes.Track(user, dataModel);
 
             return user;
         }

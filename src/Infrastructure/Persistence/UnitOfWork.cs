@@ -5,6 +5,7 @@ using CqrsApiExample.Infrastructure.Outbox;
 using CqrsApiExample.Infrastructure.Persistence.DataModels;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace CqrsApiExample.Infrastructure.Persistence;
 
@@ -30,20 +31,32 @@ internal sealed class UnitOfWork(
 {
     public async Task SaveChangesAsync(CancellationToken cancellationToken)
     {
-        List<AggregateRoot> aggregates = [.. changes.Added];
+        List<AggregateRoot> added = [.. changes.Added];
+        List<LoadedAggregate> loaded = [.. changes.Loaded];
 
         // O EF rastreia data models, não agregados: cada agregado novo vira
         // o seu data model aqui, na hora de salvar, para nenhuma mudança
         // feita depois do Add ficar de fora.
-        AddDataModels(aggregates);
+        AddDataModels(added);
+
+        // Cada agregado carregado copia os seus valores para o data model
+        // rastreado. O EF só marca as colunas que mudaram; se nada mudou, a
+        // linha nem é enviada.
+        CopyLoadedChanges(loaded);
+
+        // Os eventos dos agregados novos e dos carregados.
+        List<AggregateRoot> loadedAggregates = [.. loaded.Select(item => item.Aggregate)];
+        List<AggregateRoot> aggregates = [.. added, .. loadedAggregates];
 
         // Transforma os eventos pendentes em linhas OutboxMessage rastreadas antes de salvar,
         // para o mesmo SaveChanges inseri-las junto com os agregados.
         AddDomainEventsToOutbox(aggregates);
 
-        // O contexto já rastreia os data models, então um segundo
-        // SaveChangesAsync não pode adicioná-los de novo.
-        changes.Clear();
+        // O contexto já rastreia os data models novos, então um segundo
+        // SaveChangesAsync não pode adicioná-los de novo. Os carregados
+        // continuam registrados: o data model rastreado já é o original
+        // certo para a próxima comparação.
+        changes.ClearAdded();
 
         try
         {
@@ -70,6 +83,22 @@ internal sealed class UnitOfWork(
         {
             AuditableDataModel dataModel = DataModelMapper.ToDataModel(aggregate);
             context.Add(dataModel);
+        }
+    }
+
+    private void CopyLoadedChanges(List<LoadedAggregate> loaded)
+    {
+        foreach (LoadedAggregate item in loaded)
+        {
+            AuditableDataModel current = DataModelMapper.ToDataModel(item.Aggregate);
+
+            // O agregado não conhece a auditoria: sem isto, o SetValues
+            // apagaria o CreatedAt gravado. O ModifiedAt/ModifiedBy novo
+            // vem do AuditableEntityInterceptor, se a linha mudou.
+            current.CopyAuditFrom(item.Original);
+
+            EntityEntry entry = context.Entry(item.Original);
+            entry.CurrentValues.SetValues(current);
         }
     }
 

@@ -39,10 +39,13 @@ public interface IUserRepository
     ///     aquele devolve um read model (<c>UserDto</c>) para leitura; este
     ///     devolve o <see cref="User"/>, com as suas regras, para escrita.
     ///     O que vem: o agregado remontado (<c>User.Restore</c>), sem eventos.
-    ///     Ainda não há suporte a gravar alterações: a unit of work só
-    ///     insere. Mudar o usuário carregado e chamar
-    ///     <see cref="IUnitOfWork.SaveChangesAsync"/> não grava nada até o
-    ///     update ser implementado nos dois providers.
+    ///     O que acontece depois: o usuário carregado fica registrado, e o
+    ///     que mudar nele é gravado no próximo
+    ///     <see cref="IUnitOfWork.SaveChangesAsync"/>, com os eventos que ele
+    ///     levantar. Não existe um método Update: o handler só muda o
+    ///     agregado e confirma.
+    ///     Carregar o mesmo id duas vezes na mesma requisição devolve o mesmo
+    ///     objeto.
     /// </remarks>
     /// <param name="id">O id do usuário.</param>
     /// <param name="cancellationToken">O token do request.</param>

@@ -165,6 +165,79 @@ public sealed class PersistenceTests(SqlServerFixture sqlServer) : IAsyncLifetim
 
     [Fact]
     [Trait("Category", "Persistence")]
+    public async Task SaveChanges_Should_Update_A_Loaded_User_That_Changed()
+    {
+        // Arrange: criado no início, por um anônimo
+        var user = User.Create("John", "Doe", "john@doe.com", "hashed-password").Value;
+        await AddUserAsync(user);
+        var adminId = Guid.NewGuid();
+        _database.Clock.Advance(TimeSpan.FromMinutes(1));
+        _database.CurrentUser.Id = adminId;
+
+        await using (var context = _database.CreateContext())
+        {
+            var ef = _database.CreateEfScope(context);
+            var loaded = await ef.Repository.GetByIdAsync(user.Id, default);
+            loaded!.GrantAdmin();
+
+            // Act: nenhum Update, só a confirmação
+            await ef.UnitOfWork.SaveChangesAsync(default);
+        }
+
+        // Assert: o papel mudou, a criação ficou intacta e a alteração foi auditada
+        await using var readContext = _database.CreateContext();
+        var saved = await readContext.Users.SingleAsync(u => u.Id == user.Id);
+        saved.Role.Should().Be(UserRole.Admin);
+        saved.CreatedAt.Should().Be(TestDatabase.Start.UtcDateTime);
+        saved.CreatedBy.Should().BeNull();
+        saved.ModifiedAt.Should().Be(_database.Clock.Now.UtcDateTime);
+        saved.ModifiedBy.Should().Be(adminId);
+    }
+
+    [Fact]
+    [Trait("Category", "Persistence")]
+    public async Task SaveChanges_Should_Not_Write_A_Loaded_User_That_Did_Not_Change()
+    {
+        // Arrange
+        var user = User.Create("John", "Doe", "john@doe.com", "hashed-password").Value;
+        await AddUserAsync(user);
+        _database.Clock.Advance(TimeSpan.FromMinutes(1));
+
+        await using (var context = _database.CreateContext())
+        {
+            var ef = _database.CreateEfScope(context);
+            await ef.Repository.GetByIdAsync(user.Id, default);
+
+            // Act
+            await ef.UnitOfWork.SaveChangesAsync(default);
+        }
+
+        // Assert: sem UPDATE, então ModifiedAt continua vazio
+        await using var readContext = _database.CreateContext();
+        var saved = await readContext.Users.SingleAsync(u => u.Id == user.Id);
+        saved.ModifiedAt.Should().BeNull();
+    }
+
+    [Fact]
+    [Trait("Category", "Persistence")]
+    public async Task GetByIdAsync_Should_Return_The_Same_Instance_Within_A_Scope()
+    {
+        // Arrange
+        var user = User.Create("John", "Doe", "john@doe.com", "hashed-password").Value;
+        await AddUserAsync(user);
+        await using var context = _database.CreateContext();
+        var repository = _database.CreateEfScope(context).Repository;
+
+        // Act
+        var first = await repository.GetByIdAsync(user.Id, default);
+        var second = await repository.GetByIdAsync(user.Id, default);
+
+        // Assert: o mesmo objeto, não duas cópias do mesmo usuário
+        second.Should().BeSameAs(first);
+    }
+
+    [Fact]
+    [Trait("Category", "Persistence")]
     public async Task UserQueries_Should_Return_Read_Models_Ordered_By_Creation_Without_Tracking()
     {
         // Arrange

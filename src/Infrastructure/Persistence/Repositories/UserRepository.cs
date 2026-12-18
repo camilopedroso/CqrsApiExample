@@ -12,8 +12,10 @@ namespace CqrsApiExample.Infrastructure.Persistence.Repositories;
 /// </summary>
 /// <remarks>
 ///     O <see cref="Add"/> só guarda o agregado no
-///     <see cref="AggregateChangeSet"/>; a <see cref="UnitOfWork"/> o
-///     converte em <c>UserDataModel</c> e o grava quando o handler confirma.
+///     <see cref="AggregateChangeSet"/>, e o <see cref="GetByIdAsync"/>
+///     registra lá o que carrega. A <see cref="UnitOfWork"/> converte os
+///     agregados em <c>UserDataModel</c> e grava o que mudou quando o
+///     handler confirma.
 /// </remarks>
 internal sealed class UserRepository(
     ApplicationDbContext context,
@@ -22,10 +24,18 @@ internal sealed class UserRepository(
     public async Task<User?> GetByIdAsync(
         Guid id, CancellationToken cancellationToken)
     {
-        // Sem tracking: o EF rastrearia o data model, não o agregado, e a
-        // unit of work ainda não grava alterações.
+        // Já carregado nesta requisição: o mesmo objeto, nunca uma segunda
+        // cópia (identity map).
+        User? alreadyLoaded = changes.FindLoaded<User>(id);
+
+        if (alreadyLoaded is not null)
+        {
+            return alreadyLoaded;
+        }
+
+        // Com tracking: o contexto passa a rastrear o data model, e a
+        // UnitOfWork copia para ele o que mudar no agregado.
         UserDataModel? dataModel = await context.Users
-                                                .AsNoTracking()
                                                 .SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
 
         if (dataModel is null)
@@ -34,6 +44,8 @@ internal sealed class UserRepository(
         }
 
         User user = DataModelMapper.ToAggregate(dataModel);
+        changes.Track(user, dataModel);
+
         return user;
     }
 

@@ -21,4 +21,31 @@ public abstract class AuditableDataModel
     // cita.
     public Guid? CreatedBy { get; set; }
     public Guid? ModifiedBy { get; set; }
+
+    /// <summary>
+    ///     Se os dados de negócio (tudo menos a auditoria) são os mesmos de
+    ///     <paramref name="other"/>.
+    /// </summary>
+    /// <remarks>
+    ///     Onde é usado: na <c>AdoUnitOfWork</c>, para gravar só os agregados
+    ///     carregados que mudaram. Cada data model compara as suas colunas.
+    /// </remarks>
+    public abstract bool HasSameValuesAs(AuditableDataModel other);
+
+    /// <summary>
+    ///     Copia a auditoria de <paramref name="source"/>.
+    /// </summary>
+    /// <remarks>
+    ///     Por quê: um data model montado a partir do agregado vem com a
+    ///     auditoria vazia, porque o agregado não a conhece. Sem esta cópia,
+    ///     a unit of work do EF apagaria o CreatedAt gravado ao copiar os
+    ///     valores para a linha rastreada.
+    /// </remarks>
+    public void CopyAuditFrom(AuditableDataModel source)
+    {
+        CreatedAt = source.CreatedAt;
+        CreatedBy = source.CreatedBy;
+        ModifiedAt = source.ModifiedAt;
+        ModifiedBy = source.ModifiedBy;
+    }
 }
