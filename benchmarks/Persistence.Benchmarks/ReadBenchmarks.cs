@@ -36,7 +36,7 @@ public class ReadBenchmarks
         using var context = new ApplicationDbContext(_efCoreOptions);
         var user = context.Users.AsNoTracking().OrderBy(u => u.CreatedAt).Skip(BenchmarkDatabase.SeededUsers / 2).First();
         _existingId = user.Id;
-        _existingEmail = user.Email;
+        _existingEmail = Email.Create(user.Email).Value;
     }
 
     [Benchmark(Baseline = true, Description = "EFCore")]
@@ -70,11 +70,12 @@ public class ReadBenchmarks
     public async Task<bool> ExistsByEmail_EfCore()
     {
         await using var context = new ApplicationDbContext(_efCoreOptions);
-        return await new UserRepository(context).ExistsByEmailAsync(_existingEmail, CancellationToken.None);
+        var repository = new UserRepository(context, new AggregateChangeSet());
+        return await repository.ExistsByEmailAsync(_existingEmail, CancellationToken.None);
     }
 
     [Benchmark(Description = "ADO.NET")]
     [BenchmarkCategory("UserRepository.ExistsByEmail")]
     public Task<bool> ExistsByEmail_Ado() =>
-        new AdoUserRepository(_connections, new AdoChangeSet()).ExistsByEmailAsync(_existingEmail, CancellationToken.None);
+        new AdoUserRepository(_connections, new AggregateChangeSet()).ExistsByEmailAsync(_existingEmail, CancellationToken.None);
 }

@@ -8,6 +8,7 @@ using CqrsApiExample.Domain.UserAggregate;
 using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 using CqrsApiExample.Infrastructure.Outbox;
 using CqrsApiExample.Infrastructure.Persistence.Configurations;
+using CqrsApiExample.Infrastructure.Persistence.DataModels;
 using Microsoft.Data.SqlClient;
 
 namespace CqrsApiExample.Infrastructure.Persistence.Ado;
@@ -37,14 +38,15 @@ internal enum AdoWriteMode
 /// </summary>
 /// <remarks>
 ///     Usada quando <c>Persistence:Provider</c> é <c>Ado</c>. Scoped, como o
-///     <see cref="AdoChangeSet"/> que ela compartilha com o <c>AdoUserRepository</c>: o repositório
-///     só adiciona ao change set, e esta classe o grava. Hoje só há suporte a inserts;
-///     um novo tipo de agregado precisa de um caso em <see cref="Insert(AggregateRoot, string)"/>.
+///     <see cref="AggregateChangeSet"/> que ela compartilha com o <c>AdoUserRepository</c>: o repositório
+///     só adiciona ao change set, e esta classe converte os agregados em data models
+///     (<see cref="DataModelMapper"/>) e os grava. Hoje só há suporte a inserts;
+///     um novo data model precisa de um caso em <see cref="Insert(AuditableDataModel, string)"/>.
 ///     As migrations do EF são donas do schema, então o SQL abaixo precisa acompanhá-las.
 /// </remarks>
 internal sealed class AdoUnitOfWork(
     SqlConnectionFactory connections,
-    AdoChangeSet changes,
+    AggregateChangeSet changes,
     TimeProvider timeProvider,
     ICurrentUser currentUser,
     AdoWriteMode mode = AdoWriteMode.Batched) : IUnitOfWork
@@ -64,10 +66,11 @@ internal sealed class AdoUnitOfWork(
         // Lido uma vez, para os agregados e suas linhas do outbox terem o mesmo horário.
         DateTime now = timeProvider.GetUtcNow().UtcDateTime;
 
-        // Aqui não há interceptor: CreatedAt/CreatedBy são preenchidos por reflection, o trabalho
-        // que o AuditableEntityInterceptor faz no EF Core. "By" fica nulo quando ninguém está autenticado.
+        // Aqui não há interceptor: CreatedAt/CreatedBy são preenchidos nos
+        // data models, o trabalho que o AuditableEntityInterceptor faz no
+        // EF Core. "By" fica nulo quando ninguém está autenticado.
         Guid? userId = currentUser.Id;
-        aggregates.ForEach(aggregate => AuditFields.SetCreated(aggregate, now, userId));
+        List<AuditableDataModel> dataModels = [.. aggregates.Select(ToAuditedDataModel)];
 
         // A mesma serialização da unit of work do EF: (nome completo do tipo, JSON).
         // Montadas uma vez, fora da retentativa, para toda tentativa inserir os mesmos ids de mensagem.
@@ -100,9 +103,9 @@ internal sealed class AdoUnitOfWork(
             // Montados a cada tentativa: um SqlParameter não pode ser adicionado a um segundo comando.
             // Cada comando ganha seu próprio prefixo de parâmetro (a0_, a1_, m0_...), para poderem
             // dividir um único comando no modo Batched.
-            List<Statement> aggregateStatements = [.. aggregates.Select(InsertAggregate)];
+            List<Statement> dataModelStatements = [.. dataModels.Select(InsertDataModel)];
             List<Statement> outboxStatements = [.. outboxMessages.Select(InsertOutboxMessage)];
-            List<Statement> statements = [.. aggregateStatements, .. outboxStatements];
+            List<Statement> statements = [.. dataModelStatements, .. outboxStatements];
 
             // Conexão do pool, aberta a cada tentativa e devolvida ao pool no fim.
             await using SqlConnection connection = await connections.OpenAsync(token);
@@ -117,11 +120,20 @@ internal sealed class AdoUnitOfWork(
             }
         }
 
-        static Statement InsertAggregate(AggregateRoot aggregate, int index)
+        AuditableDataModel ToAuditedDataModel(AggregateRoot aggregate)
+        {
+            AuditableDataModel dataModel = DataModelMapper.ToDataModel(aggregate);
+            dataModel.CreatedAt = now;
+            dataModel.CreatedBy = userId;
+
+            return dataModel;
+        }
+
+        static Statement InsertDataModel(AuditableDataModel dataModel, int index)
         {
             string prefix = $"a{index}_";
 
-            return Insert(aggregate, prefix);
+            return Insert(dataModel, prefix);
         }
 
         static Statement InsertOutboxMessage(OutboxMessage message, int index)
@@ -193,23 +205,23 @@ internal sealed class AdoUnitOfWork(
         return message;
     }
 
-    // O equivalente ADO.NET do modelo do EF: um caso por tipo de agregado que pode ser salvo.
-    // Falha de forma explícita em vez de pular em silêncio um agregado que não conhece.
-    private static Statement Insert(AggregateRoot aggregate, string prefix)
+    // O equivalente ADO.NET do modelo do EF: um caso por data model que pode ser salvo.
+    // Falha de forma explícita em vez de pular em silêncio um data model que não conhece.
+    private static Statement Insert(AuditableDataModel dataModel, string prefix)
     {
-        if (aggregate is User user)
+        if (dataModel is UserDataModel user)
         {
             return InsertUser(user, prefix);
         }
 
-        string typeName = aggregate.GetType().Name;
+        string typeName = dataModel.GetType().Name;
         throw new NotSupportedException($"O provider ADO.NET ainda não sabe inserir '{typeName}'.");
     }
 
     // Os nomes dos parâmetros levam um prefixo, para vários comandos dividirem um só.
     // As tabelas são qualificadas com o schema (nunca dbo). SqlDbType e tamanhos explícitos,
     // tirados das constantes da entidade, batem com as colunas e mantêm o plano de execução estável.
-    private static Statement InsertUser(User user, string p)
+    private static Statement InsertUser(UserDataModel user, string p)
     {
         string sql = $"""
                       INSERT INTO [{Schemas.Accounts}].[Users] ([Id], [Name], [Surname], [Email], [PasswordHash], [Role], [CreatedAt], [CreatedBy], [ModifiedAt], [ModifiedBy])
@@ -221,8 +233,7 @@ internal sealed class AdoUnitOfWork(
             Parameter($"@{p}Id", SqlDbType.UniqueIdentifier, user.Id),
             Parameter($"@{p}Name", SqlDbType.NVarChar, user.Name, User.NameMaxLength),
             Parameter($"@{p}Surname", SqlDbType.NVarChar, user.Surname, User.SurnameMaxLength),
-            // O value object vai como texto (Value), como no converter do EF.
-            Parameter($"@{p}Email", SqlDbType.NVarChar, user.Email.Value, Email.MaxLength),
+            Parameter($"@{p}Email", SqlDbType.NVarChar, user.Email, Email.MaxLength),
             Parameter($"@{p}PasswordHash", SqlDbType.NVarChar, user.PasswordHash, User.PasswordHashMaxLength),
             // Pelo nome, como no mapeamento do EF (HasConversion<string>).
             Parameter($"@{p}Role", SqlDbType.NVarChar, user.Role.ToString(), UserConfiguration.RoleMaxLength),

@@ -15,10 +15,10 @@ namespace CqrsApiExample.Domain.UserAggregate.ValueObjects;
 ///     Para que serve: concentra a regra do email (obrigatório, tamanho
 ///     máximo, normalização) num só lugar.
 ///     Onde é usado: em <c>User.Email</c>, no login e nas buscas por email
-///     dos repositórios e das queries. O EF o grava como texto na coluna
-///     <c>Email</c> (um value converter no <c>UserConfiguration</c>).
+///     dos repositórios e das queries. Na gravação, vira texto no
+///     <c>UserDataModel</c> da Infrastructure.
 /// </remarks>
-public sealed record Email : IComparable<Email>
+public sealed record Email
 {
     /// <summary>
     ///     O tamanho máximo, compartilhado com o mapeamento (tamanho da
@@ -61,16 +61,6 @@ public sealed record Email : IComparable<Email>
 
         Email email = new(normalized);
         return email;
-    }
-
-    /// <summary>
-    ///     Ordena pelo valor. O EF Core exige isto de um tipo usado num
-    ///     índice único, para ordenar os comandos de um SaveChanges.
-    /// </summary>
-    public int CompareTo(Email? other)
-    {
-        int comparison = string.CompareOrdinal(Value, other?.Value);
-        return comparison;
     }
 
     /// <summary>O próprio endereço, em vez do formato padrão de record.</summary>

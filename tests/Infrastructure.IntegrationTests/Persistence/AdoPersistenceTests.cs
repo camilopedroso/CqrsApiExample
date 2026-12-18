@@ -61,13 +61,12 @@ public abstract class AdoPersistenceContract : IAsyncLifetime
         // Act
         await ado.UnitOfWork.SaveChangesAsync(default);
 
-        // Assert
-        user.CreatedAt.Should().Be(TestDatabase.Start.UtcDateTime);
+        // Assert: a auditoria fica no data model, não no agregado
         await using var readContext = _database.CreateContext();
         var saved = await readContext.Users.SingleAsync(u => u.Id == user.Id);
         saved.Name.Should().Be("John");
         saved.Surname.Should().Be("Doe");
-        saved.Email.Value.Should().Be("john@doe.com");
+        saved.Email.Should().Be("john@doe.com");
         saved.CreatedAt.Should().Be(TestDatabase.Start.UtcDateTime);
         saved.ModifiedAt.Should().BeNull();
         saved.CreatedBy.Should().BeNull("nobody was signed in");
@@ -86,7 +85,6 @@ public abstract class AdoPersistenceContract : IAsyncLifetime
         await AddUserAsync(user);
 
         // Assert: lido de volta pelo EF, então os dois providers concordam sobre a coluna
-        user.CreatedBy.Should().Be(adminId);
         await using var readContext = _database.CreateContext();
         var saved = await readContext.Users.SingleAsync(u => u.Id == user.Id);
         saved.CreatedBy.Should().Be(adminId);
@@ -123,7 +121,7 @@ public abstract class AdoPersistenceContract : IAsyncLifetime
         // Assert
         await using var readContext = _database.CreateContext();
         (await readContext.Users.Select(u => u.Email).ToListAsync())
-            .Should().BeEquivalentTo([JohnEmail, JaneEmail]);
+            .Should().BeEquivalentTo("john@doe.com", "jane@doe.com");
         (await readContext.OutboxMessages.Select(m => m.Content).ToListAsync())
             .Select(content => OutboxSerializer.Deserialize(typeof(UserCreatedDomainEvent).FullName!, content))
             .Should().BeEquivalentTo([

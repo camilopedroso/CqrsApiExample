@@ -2,6 +2,7 @@ using CqrsApiExample.Application.Common.Interfaces.Authentication;
 using CqrsApiExample.Infrastructure.Persistence;
 using CqrsApiExample.Infrastructure.Persistence.Ado;
 using CqrsApiExample.Infrastructure.Persistence.Interceptors;
+using CqrsApiExample.Infrastructure.Persistence.Repositories;
 using CqrsApiExample.Tests.Shared;
 using Microsoft.EntityFrameworkCore;
 
@@ -44,18 +45,27 @@ internal sealed class TestDatabase(SqlServerFixture sqlServer)
         return new ApplicationDbContext(options);
     }
 
-    public UnitOfWork CreateUnitOfWork(ApplicationDbContext context) => new(context, Clock);
+    /// <summary>O provider EF Core sobre um contexto: o repositório e a unit of work dividem um change set.</summary>
+    public EfScope CreateEfScope(ApplicationDbContext context)
+    {
+        var changes = new AggregateChangeSet();
+        var scope = new EfScope(new UserRepository(context, changes),
+                                new UnitOfWork(context, changes, Clock));
+        return scope;
+    }
 
     /// <summary>O provider ADO.NET para um escopo: o repositório e a unit of work dividem um change set.</summary>
     public AdoScope CreateAdoScope(AdoWriteMode mode = AdoWriteMode.Batched)
     {
         var connections = new SqlConnectionFactory(_connectionString);
-        var changes = new AdoChangeSet();
+        var changes = new AggregateChangeSet();
         return new AdoScope(new AdoUserRepository(connections, changes),
                             new AdoUnitOfWork(connections, changes, Clock, CurrentUser, mode),
                             new AdoUserQueries(connections));
     }
 }
+
+internal sealed record EfScope(UserRepository Repository, UnitOfWork UnitOfWork);
 
 internal sealed record AdoScope(AdoUserRepository Repository, AdoUnitOfWork UnitOfWork, AdoUserQueries Queries);
 

@@ -1,6 +1,7 @@
 using CqrsApiExample.Domain.UserAggregate;
 using CqrsApiExample.Infrastructure.Authentication;
 using CqrsApiExample.Infrastructure.Persistence;
+using CqrsApiExample.Infrastructure.Persistence.DataModels;
 using CqrsApiExample.Infrastructure.Persistence.Interceptors;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -90,7 +91,9 @@ internal sealed class BenchmarkDatabase : IAsyncDisposable
 
         for (var i = 0; i < SeededUsers; i++)
         {
-            context.Users.Add(User.Create($"Name{i}", $"Surname{i}", $"user{i}@benchmark.com", "hashed-password").Value);
+            var user = User.Create($"Name{i}", $"Surname{i}", $"user{i}@benchmark.com", "hashed-password").Value;
+            UserDataModel dataModel = DataModelMapper.ToDataModel(user);
+            context.Users.Add(dataModel);
         }
 
         await context.SaveChangesAsync();

@@ -12,9 +12,8 @@ namespace CqrsApiExample.Infrastructure.Persistence.Queries;
 ///     são selecionadas, e nada é rastreado pelo change tracker.
 /// </summary>
 /// <remarks>
-///     O <c>u.Email.Value</c> das projeções só funciona porque fica no
-///     Select final, que o EF roda no cliente depois de ler a coluna. Num
-///     Where ele não seria traduzido: lá, compare o Email inteiro.
+///     Lê os <c>UserDataModel</c> (a tabela), nunca o agregado: o lado de
+///     leitura não passa pelo domínio.
 /// </remarks>
 internal sealed class UserQueries(ApplicationDbContext context) : IUserQueries
 {
@@ -32,7 +31,7 @@ internal sealed class UserQueries(ApplicationDbContext context) : IUserQueries
                                            .ThenBy(u => u.Id)
                                            .Skip(offset)
                                            .Take(pageSize)
-                                           .Select(u => new UserDto(u.Id, u.Name, u.Surname, u.Email.Value))
+                                           .Select(u => new UserDto(u.Id, u.Name, u.Surname, u.Email))
                                            .ToListAsync(cancellationToken);
 
         PagedResult<UserDto> result = new(users, page, pageSize, totalCount);
@@ -45,7 +44,7 @@ internal sealed class UserQueries(ApplicationDbContext context) : IUserQueries
         return context.Users
                       .AsNoTracking()
                       .Where(u => u.Id == id)
-                      .Select(u => new UserDto(u.Id, u.Name, u.Surname, u.Email.Value))
+                      .Select(u => new UserDto(u.Id, u.Name, u.Surname, u.Email))
                       .SingleOrDefaultAsync(cancellationToken);
     }
 
@@ -53,9 +52,11 @@ internal sealed class UserQueries(ApplicationDbContext context) : IUserQueries
     public Task<UserCredentialsDto?> GetCredentialsByEmailAsync(
         Email email, CancellationToken cancellationToken)
     {
+        // A tabela guarda o texto normalizado, o mesmo que Email.Value.
+        string emailValue = email.Value;
         return context.Users
                       .AsNoTracking()
-                      .Where(u => u.Email == email)
+                      .Where(u => u.Email == emailValue)
                       .Select(u => new UserCredentialsDto(u.Id, u.PasswordHash, u.Role))
                       .SingleOrDefaultAsync(cancellationToken);
     }

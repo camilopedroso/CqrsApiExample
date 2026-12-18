@@ -12,10 +12,11 @@ namespace CqrsApiExample.Domain.UserAggregate;
 ///     sobre usuários.
 /// </summary>
 /// <remarks>
-///     A classe não sabe nada de persistência: o mapeamento fica em
-///     <c>Infrastructure/Persistence/Configurations/UserConfiguration.cs</c>, que reutiliza as
-///     constantes de tamanho máximo abaixo, e os campos de auditoria (<c>CreatedAt</c>/<c>ModifiedAt</c>)
-///     são preenchidos pela infraestrutura quando o usuário é salvo.
+///     A classe não sabe nada de persistência: o que é gravado é o
+///     <c>UserDataModel</c> da Infrastructure, montado a partir deste
+///     agregado pelo <c>DataModelMapper</c>. A tabela pode mudar sem mexer
+///     aqui, e um agregado pode um dia vir de mais de uma tabela.
+///     O mapeamento reutiliza as constantes de tamanho máximo abaixo.
 /// </remarks>
 public sealed class User : AggregateRoot
 {
@@ -27,9 +28,8 @@ public sealed class User : AggregateRoot
     // Espaço para o formato autodescritivo do hasher (algoritmo, iterações, salt, hash).
     public const int PasswordHashMaxLength = 256;
 
-    // Privado para que Create seja a única forma de criar um usuário válido de fora da classe.
-    // O EF Core também o usa para materializar usuários lidos do banco; o Id é gerado
-    // por Entity (Guid v7) e sobrescrito pelo EF com o valor gravado.
+    // Privado para que Create seja a única forma de criar um usuário válido
+    // de fora da classe. O Id é gerado por Entity (Guid v7).
     private User(string name, string surname, Email email, string passwordHash)
     {
         Name = name;

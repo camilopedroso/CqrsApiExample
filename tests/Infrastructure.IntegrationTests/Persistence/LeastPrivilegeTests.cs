@@ -1,5 +1,6 @@
 using CqrsApiExample.Domain.UserAggregate;
 using CqrsApiExample.Infrastructure.Data;
+using CqrsApiExample.Infrastructure.Persistence;
 using CqrsApiExample.Infrastructure.Persistence.Ado;
 using CqrsApiExample.Tests.Shared;
 using FluentAssertions;
@@ -39,7 +40,7 @@ public sealed class LeastPrivilegeTests(SqlServerFixture sqlServer) : IAsyncLife
     {
         // Arrange: o provider ADO.NET com o login restrito
         var connections = new SqlConnectionFactory(_applicationConnectionString);
-        var changes = new AdoChangeSet();
+        var changes = new AggregateChangeSet();
         var repository = new AdoUserRepository(connections, changes);
         var unitOfWork = new AdoUnitOfWork(connections, changes, _database.Clock, _database.CurrentUser);
         var user = User.Create("John", "Doe", "john@doe.com", "hashed-password").Value;

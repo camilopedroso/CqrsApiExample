@@ -100,7 +100,7 @@ public class DependencyInjectionTests
 
     [Fact]
     [Trait("Category", "Persistence")]
-    public void AddPersistence_Should_Share_The_Ado_Change_Set_Within_A_Scope_Only()
+    public void AddPersistence_Should_Share_The_Change_Set_Within_A_Scope_Only()
     {
         // Arrange
         using var services = BuildProvider("Ado");
@@ -108,11 +108,11 @@ public class DependencyInjectionTests
         using var otherScope = services.CreateScope();
 
         // Act
-        var changes = scope.ServiceProvider.GetRequiredService<AdoChangeSet>();
+        var changes = scope.ServiceProvider.GetRequiredService<AggregateChangeSet>();
 
         // Assert
-        changes.Should().BeSameAs(scope.ServiceProvider.GetRequiredService<AdoChangeSet>());
-        changes.Should().NotBeSameAs(otherScope.ServiceProvider.GetRequiredService<AdoChangeSet>());
+        changes.Should().BeSameAs(scope.ServiceProvider.GetRequiredService<AggregateChangeSet>());
+        changes.Should().NotBeSameAs(otherScope.ServiceProvider.GetRequiredService<AggregateChangeSet>());
     }
 
     [Fact]

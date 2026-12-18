@@ -1,5 +1,5 @@
-using CqrsApiExample.Domain.UserAggregate;
 using CqrsApiExample.Infrastructure.Outbox;
+using CqrsApiExample.Infrastructure.Persistence.DataModels;
 using Microsoft.EntityFrameworkCore;
 
 namespace CqrsApiExample.Infrastructure.Persistence;
@@ -7,7 +7,8 @@ namespace CqrsApiExample.Infrastructure.Persistence;
 public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) :
                 DbContext(options)
 {
-    public DbSet<User> Users => Set<User>();
+    // Data models, não agregados: o domínio não é mapeado pelo EF.
+    public DbSet<UserDataModel> Users => Set<UserDataModel>();
 
     internal DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 

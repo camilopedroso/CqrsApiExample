@@ -22,8 +22,8 @@ namespace CqrsApiExample.Application.Common.Interfaces.Persistence;
 ///     </para>
 ///     <para>
 ///         Há duas implementações na Infrastructure, escolhidas por <c>Persistence:Provider</c>:
-///         <c>UserRepository</c> (EF Core, rastreia no <c>DbContext</c>) e
-///         <c>AdoUserRepository</c> (ADO.NET, rastreia no <c>AdoChangeSet</c> scoped). As duas são
+///         <c>UserRepository</c> (EF Core) e <c>AdoUserRepository</c> (ADO.NET). As duas guardam
+///         o agregado no <c>AggregateChangeSet</c> scoped, e a unit of work o grava. As duas são
 ///         envolvidas pelo <c>UserRepositoryInstrumentationDecorator</c>, então um método novo precisa
 ///         das duas implementações e do decorator.
 ///     </para>

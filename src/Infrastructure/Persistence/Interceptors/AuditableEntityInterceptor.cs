@@ -1,14 +1,16 @@
 using CqrsApiExample.Application.Common.Interfaces.Authentication;
-using CqrsApiExample.Domain.Common.Models;
+using CqrsApiExample.Infrastructure.Persistence.DataModels;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace CqrsApiExample.Infrastructure.Persistence.Interceptors;
 
 /// <summary>
-///     Preenche os campos de auditoria (<see cref="Entity.CreatedAt"/>/<see cref="Entity.CreatedBy"/> nas
-///     entidades novas, <see cref="Entity.ModifiedAt"/>/<see cref="Entity.ModifiedBy"/> nas alteradas)
-///     logo antes de as alterações serem salvas, para nem o domínio nem os handlers lidarem com auditoria.
+///     Preenche os campos de auditoria dos data models
+///     (<see cref="AuditableDataModel.CreatedAt"/>/<see cref="AuditableDataModel.CreatedBy"/>
+///     nos novos, <see cref="AuditableDataModel.ModifiedAt"/>/<see cref="AuditableDataModel.ModifiedBy"/>
+///     nos alterados) logo antes de as alterações serem salvas, para nem o
+///     domínio nem os handlers lidarem com auditoria.
 /// </summary>
 /// <remarks>
 ///     Um singleton compartilhado por todos os <see cref="ApplicationDbContext"/>. Isso funciona porque
@@ -45,7 +47,9 @@ internal sealed class AuditableEntityInterceptor(TimeProvider timeProvider, ICur
         DateTime now = timeProvider.GetUtcNow().UtcDateTime;
         Guid? userId = currentUser.Id;
 
-        foreach (var entry in context.ChangeTracker.Entries<Entity>())
+        // Pelo entry, e não direto na instância: assim o change tracker
+        // também marca a coluna como alterada num update.
+        foreach (var entry in context.ChangeTracker.Entries<AuditableDataModel>())
         {
             if (entry.State == EntityState.Added)
             {

@@ -5,7 +5,6 @@ using CqrsApiExample.Domain.UserAggregate.Events;
 using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 using CqrsApiExample.Infrastructure.Outbox;
 using CqrsApiExample.Infrastructure.Persistence.Queries;
-using CqrsApiExample.Infrastructure.Persistence.Repositories;
 using CqrsApiExample.Tests.Shared;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -38,17 +37,17 @@ public sealed class PersistenceTests(SqlServerFixture sqlServer) : IAsyncLifetim
         var user = User.Create("John", "Doe", "john@doe.com", "hashed-password").Value;
         await using (var context = _database.CreateContext())
         {
-            new UserRepository(context).Add(user);
+            var ef = _database.CreateEfScope(context);
+            ef.Repository.Add(user);
 
             // Act
-            await _database.CreateUnitOfWork(context).SaveChangesAsync(default);
+            await ef.UnitOfWork.SaveChangesAsync(default);
         }
 
         // Assert
         await using var readContext = _database.CreateContext();
         var saved = await readContext.Users.SingleAsync(u => u.Id == user.Id);
-        saved.Should().Be(user);
-        saved.Email.Value.Should().Be("john@doe.com");
+        saved.Email.Should().Be("john@doe.com");
         saved.PasswordHash.Should().Be("hashed-password");
         saved.CreatedAt.Should().Be(TestDatabase.Start.UtcDateTime);
         saved.ModifiedAt.Should().BeNull();
@@ -78,8 +77,9 @@ public sealed class PersistenceTests(SqlServerFixture sqlServer) : IAsyncLifetim
         async Task SaveAsync(User user)
         {
             await using var context = _database.CreateContext();
-            new UserRepository(context).Add(user);
-            await _database.CreateUnitOfWork(context).SaveChangesAsync(default);
+            var ef = _database.CreateEfScope(context);
+            ef.Repository.Add(user);
+            await ef.UnitOfWork.SaveChangesAsync(default);
         }
     }
 
@@ -91,10 +91,11 @@ public sealed class PersistenceTests(SqlServerFixture sqlServer) : IAsyncLifetim
         await AddUserAsync(User.Create("John", "Doe", "john@doe.com", "hashed-password").Value);
 
         await using var otherContext = _database.CreateContext();
-        new UserRepository(otherContext).Add(User.Create("Johnny", "Doe", "john@doe.com", "hashed-password").Value);
+        var ef = _database.CreateEfScope(otherContext);
+        ef.Repository.Add(User.Create("Johnny", "Doe", "john@doe.com", "hashed-password").Value);
 
         // Act
-        var act = () => _database.CreateUnitOfWork(otherContext).SaveChangesAsync(default);
+        var act = () => ef.UnitOfWork.SaveChangesAsync(default);
 
         // Assert
         await act.Should().ThrowAsync<UniqueConstraintViolationException>();
@@ -107,7 +108,7 @@ public sealed class PersistenceTests(SqlServerFixture sqlServer) : IAsyncLifetim
         // Arrange
         await AddUserAsync(User.Create("John", "Doe", "john@doe.com", "hashed-password").Value);
         await using var context = _database.CreateContext();
-        var repository = new UserRepository(context);
+        var repository = _database.CreateEfScope(context).Repository;
 
         // Act & Assert
         (await repository.ExistsByEmailAsync(JohnEmail, default)).Should().BeTrue();
@@ -172,10 +173,11 @@ public sealed class PersistenceTests(SqlServerFixture sqlServer) : IAsyncLifetim
         await AddUserAsync(User.Create("John", "Doe", "john@doe.com", "hashed-password").Value);
 
         await using var otherContext = _database.CreateContext();
-        new UserRepository(otherContext).Add(User.Create("Johnny", "Doe", "john@doe.com", "hashed-password").Value);
+        var ef = _database.CreateEfScope(otherContext);
+        ef.Repository.Add(User.Create("Johnny", "Doe", "john@doe.com", "hashed-password").Value);
 
         // Act
-        var act = () => _database.CreateUnitOfWork(otherContext).SaveChangesAsync(default);
+        var act = () => ef.UnitOfWork.SaveChangesAsync(default);
 
         // Assert: o evento do usuário rejeitado foi desfeito junto com ele
         await act.Should().ThrowAsync<UniqueConstraintViolationException>();
@@ -186,7 +188,8 @@ public sealed class PersistenceTests(SqlServerFixture sqlServer) : IAsyncLifetim
     private async Task AddUserAsync(User user)
     {
         await using var context = _database.CreateContext();
-        new UserRepository(context).Add(user);
-        await _database.CreateUnitOfWork(context).SaveChangesAsync(default);
+        var ef = _database.CreateEfScope(context);
+        ef.Repository.Add(user);
+        await ef.UnitOfWork.SaveChangesAsync(default);
     }
 }

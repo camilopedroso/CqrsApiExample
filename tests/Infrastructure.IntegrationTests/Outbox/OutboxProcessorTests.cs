@@ -3,7 +3,6 @@ using CqrsApiExample.Application.Common.Events;
 using CqrsApiExample.Domain.UserAggregate;
 using CqrsApiExample.Domain.UserAggregate.Events;
 using CqrsApiExample.Infrastructure.Outbox;
-using CqrsApiExample.Infrastructure.Persistence.Repositories;
 using CqrsApiExample.Tests.Shared;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -191,8 +190,9 @@ public sealed class OutboxProcessorTests(SqlServerFixture sqlServer) : IAsyncLif
     {
         var user = User.Create("John", "Doe", email, "hashed-password").Value;
         await using var context = _database.CreateContext();
-        new UserRepository(context).Add(user);
-        await _database.CreateUnitOfWork(context).SaveChangesAsync(default);
+        var ef = _database.CreateEfScope(context);
+        ef.Repository.Add(user);
+        await ef.UnitOfWork.SaveChangesAsync(default);
         return user;
     }
 

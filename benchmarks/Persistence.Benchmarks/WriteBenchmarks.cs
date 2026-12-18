@@ -33,8 +33,9 @@ public class WriteBenchmarks
     public async Task CreateUser_EfCore()
     {
         await using var context = new ApplicationDbContext(_efCoreOptions);
-        new UserRepository(context).Add(NewUser());
-        await new UnitOfWork(context, TimeProvider.System).SaveChangesAsync(CancellationToken.None);
+        var changes = new AggregateChangeSet();
+        new UserRepository(context, changes).Add(NewUser());
+        await new UnitOfWork(context, changes, TimeProvider.System).SaveChangesAsync(CancellationToken.None);
     }
 
     [Benchmark(Description = "ADO.NET-batched")]
@@ -47,7 +48,7 @@ public class WriteBenchmarks
 
     private async Task CreateUserWithAdoAsync(AdoWriteMode mode)
     {
-        var changes = new AdoChangeSet();
+        var changes = new AggregateChangeSet();
         new AdoUserRepository(_connections, changes).Add(NewUser());
         await new AdoUnitOfWork(_connections, changes, TimeProvider.System, new AnonymousCurrentUser(), mode).SaveChangesAsync(CancellationToken.None);
     }

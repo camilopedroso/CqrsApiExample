@@ -175,7 +175,9 @@ public abstract class UsersEndpointsContract(ApiFactory factory)
 
         using var scope = _factory.Services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        Email storedEmail = Email.Create(email).Value;
+        // A tabela guarda o email normalizado (Email.Value).
+        Email normalized = Email.Create(email).Value;
+        string storedEmail = normalized.Value;
         (await context.Users.CountAsync(user => user.Email == storedEmail)).Should().Be(1);
         await ExactlyOneEmailAsync(email);
     }

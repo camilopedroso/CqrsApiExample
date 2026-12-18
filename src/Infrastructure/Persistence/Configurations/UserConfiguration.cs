@@ -1,17 +1,17 @@
-using CqrsApiExample.Domain.Common.Results;
 using CqrsApiExample.Domain.UserAggregate;
 using CqrsApiExample.Domain.UserAggregate.ValueObjects;
+using CqrsApiExample.Infrastructure.Persistence.DataModels;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace CqrsApiExample.Infrastructure.Persistence.Configurations;
 
-internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
+internal sealed class UserConfiguration : IEntityTypeConfiguration<UserDataModel>
 {
     // O maior nome de papel, com folga; o provider ADO.NET usa este tamanho no parâmetro.
     internal const int RoleMaxLength = 20;
 
-    public void Configure(EntityTypeBuilder<User> builder)
+    public void Configure(EntityTypeBuilder<UserDataModel> builder)
     {
         builder.ToTable("Users", Schemas.Accounts);
 
@@ -31,14 +31,8 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
                .HasMaxLength(User.SurnameMaxLength)
                .IsRequired();
 
-        // Por quê: Email é um value object, e a coluna continua sendo um
-        // nvarchar(256) comum (o schema não muda).
-        // Para que serve: o converter grava email.Value e, na leitura,
-        // remonta o Email a partir do texto.
-        // O que acontece se uma consulta usar u.Email.Value: o EF não a
-        // traduz; compare o Email inteiro (u.Email == email).
+        // O tamanho vem do value object Email; o data model guarda o texto.
         builder.Property(u => u.Email)
-               .HasConversion(email => email.Value, value => ToEmail(value))
                .HasMaxLength(Email.MaxLength)
                .IsRequired();
 
@@ -55,14 +49,5 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
                .HasConversion<string>()
                .HasMaxLength(RoleMaxLength)
                .IsRequired();
-    }
-
-    // Remonta o Email de um valor lido do banco. O que está gravado já
-    // passou por Email.Create, então a validação aqui sempre passa.
-    private static Email ToEmail(string value)
-    {
-        Result<Email> result = Email.Create(value);
-        Email email = result.Value;
-        return email;
     }
 }

@@ -9,12 +9,12 @@ namespace CqrsApiExample.Infrastructure.Persistence.Ado;
 /// <summary>Versão ADO.NET do <c>UserRepository</c>: o mesmo contrato, com SQL escrito à mão.</summary>
 /// <remarks>
 ///     Só lado de escrita: expõe o que os comandos usam e nunca salva. O <see cref="Add"/>
-///     guarda o usuário no <see cref="AdoChangeSet"/> do escopo, e a <see cref="AdoUnitOfWork"/>
+///     guarda o usuário no <see cref="AggregateChangeSet"/> do escopo, e a <see cref="AdoUnitOfWork"/>
 ///     o insere (com suas linhas do outbox) quando o handler do comando confirma. Usado quando
 ///     <c>Persistence:Provider</c> é <c>Ado</c>; a aplicação o recebe envolvido pelo
 ///     <c>UserRepositoryInstrumentationDecorator</c>.
 /// </remarks>
-internal sealed class AdoUserRepository(SqlConnectionFactory connections, AdoChangeSet changes) : IUserRepository
+internal sealed class AdoUserRepository(SqlConnectionFactory connections, AggregateChangeSet changes) : IUserRepository
 {
     // O EXISTS para na primeira linha encontrada (pelo índice único de Email), e o CASE
     // transforma a resposta num bit, que o SqlClient lê como bool: um valor, nenhuma linha para ler.

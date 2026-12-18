@@ -93,6 +93,11 @@ public static class DependencyInjection
                                                     IConfiguration configs)
     {
         AddProviderOption(services, configs);
+
+        // Os agregados guardados pelos repositórios até o SaveChangesAsync,
+        // nos dois providers: o repositório adiciona, a unit of work grava.
+        services.AddScoped<AggregateChangeSet>();
+
         AddEfCore(services, configs);
         AddAdo(services, configs);
         AddInstrumentationDecorators(services);
@@ -178,9 +183,6 @@ public static class DependencyInjection
     {
         // Uma factory, para a connection string ser lida no primeiro uso, como a do DbContext.
         services.AddSingleton(CreateConnectionFactory);
-
-        // O change tracker mínimo do provider ADO: o repositório adiciona nele, a unit of work o grava.
-        services.AddScoped<AdoChangeSet>();
 
         // Pelo tipo concreto, como os do EF Core; o Select os escolhe quando Persistence:Provider é Ado.
         services.AddScoped<AdoUserRepository>();

@@ -2,6 +2,7 @@ using CqrsApiExample.Application.Common.Exceptions;
 using CqrsApiExample.Application.Common.Interfaces.Persistence;
 using CqrsApiExample.Domain.Common.Models;
 using CqrsApiExample.Infrastructure.Outbox;
+using CqrsApiExample.Infrastructure.Persistence.DataModels;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,17 +17,33 @@ namespace CqrsApiExample.Infrastructure.Persistence;
 /// <remarks>
 ///     Implementação EF Core, usada quando <c>Persistence:Provider</c> é <c>EfCore</c>
 ///     (o padrão); a <c>AdoUnitOfWork</c> dá as mesmas garantias com ADO.NET.
-///     Scoped como o <see cref="ApplicationDbContext"/> que ela compartilha com os repositórios,
-///     então confirma tudo o que eles rastrearam durante a requisição. Os handlers de comando a
-///     chamam explicitamente; os repositórios nunca salvam.
+///     Scoped como o <see cref="ApplicationDbContext"/> e o
+///     <see cref="AggregateChangeSet"/> que ela compartilha com os
+///     repositórios, então confirma tudo o que eles guardaram durante a
+///     requisição. Os handlers de comando a chamam explicitamente; os
+///     repositórios nunca salvam.
 /// </remarks>
-internal sealed class UnitOfWork(ApplicationDbContext context, TimeProvider timeProvider) : IUnitOfWork
+internal sealed class UnitOfWork(
+    ApplicationDbContext context,
+    AggregateChangeSet changes,
+    TimeProvider timeProvider) : IUnitOfWork
 {
     public async Task SaveChangesAsync(CancellationToken cancellationToken)
     {
+        List<AggregateRoot> aggregates = [.. changes.Added];
+
+        // O EF rastreia data models, não agregados: cada agregado novo vira
+        // o seu data model aqui, na hora de salvar, para nenhuma mudança
+        // feita depois do Add ficar de fora.
+        AddDataModels(aggregates);
+
         // Transforma os eventos pendentes em linhas OutboxMessage rastreadas antes de salvar,
         // para o mesmo SaveChanges inseri-las junto com os agregados.
-        AddDomainEventsToOutbox();
+        AddDomainEventsToOutbox(aggregates);
+
+        // O contexto já rastreia os data models, então um segundo
+        // SaveChangesAsync não pode adicioná-los de novo.
+        changes.Clear();
 
         try
         {
@@ -47,13 +64,18 @@ internal sealed class UnitOfWork(ApplicationDbContext context, TimeProvider time
         }
     }
 
-    private void AddDomainEventsToOutbox()
+    private void AddDataModels(List<AggregateRoot> aggregates)
     {
-        // Todo agregado rastreado: adicionado, alterado ou só carregado. Só os que
-        // levantaram eventos geram linhas.
-        List<AggregateRoot> aggregates = [.. context.ChangeTracker.Entries<AggregateRoot>()
-                                                                  .Select(entry => entry.Entity)];
+        foreach (AggregateRoot aggregate in aggregates)
+        {
+            AuditableDataModel dataModel = DataModelMapper.ToDataModel(aggregate);
+            context.Add(dataModel);
+        }
+    }
 
+    // Só os agregados que levantaram eventos geram linhas.
+    private void AddDomainEventsToOutbox(List<AggregateRoot> aggregates)
+    {
         // Lido uma vez, para todas as mensagens deste commit terem o mesmo horário.
         DateTime now = timeProvider.GetUtcNow().UtcDateTime;
 

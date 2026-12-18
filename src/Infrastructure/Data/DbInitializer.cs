@@ -1,6 +1,7 @@
 using CqrsApiExample.Application.Common.Interfaces.Authentication;
 using CqrsApiExample.Domain.UserAggregate;
 using CqrsApiExample.Infrastructure.Persistence;
+using CqrsApiExample.Infrastructure.Persistence.DataModels;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -66,7 +67,10 @@ public static class DbInitializer
         // A usuária do seed é a administradora, para um banco novo ter alguém que possa listar usuários.
         jane.GrantAdmin();
 
-        context.Users.Add(jane);
+        // Gravada pelo data model, direto no contexto: o seed não passa pela
+        // unit of work, então o evento de boas-vindas não vai ao outbox.
+        UserDataModel janeDataModel = DataModelMapper.ToDataModel(jane);
+        context.Users.Add(janeDataModel);
         await context.SaveChangesAsync(cancellationToken);
     }
 }
