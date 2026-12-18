@@ -1,9 +1,9 @@
 using CqrsApiExample.Api.Controllers;
 using CqrsApiExample.Application.Auth;
 using CqrsApiExample.Application.Auth.Commands.Login;
+using CqrsApiExample.Application.Common.Authentication;
 using CqrsApiExample.Application.Common.Messaging;
 using CqrsApiExample.Contracts.Auth;
-using CqrsApiExample.Domain.Common.DomainErrors;
 using CqrsApiExample.Domain.Common.Results;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
@@ -41,7 +41,7 @@ public class AuthControllerTests
     {
         // Arrange
         _login.Setup(h => h.Handle(It.IsAny<LoginCommand>(), It.IsAny<CancellationToken>()))
-              .ReturnsAsync(Errors.Auth.InvalidCredentials);
+              .ReturnsAsync(AuthErrors.InvalidCredentials);
 
         // Act
         var result = await _controller.Login(new LoginRequest("john@doe.com", "wrong"),
@@ -52,8 +52,8 @@ public class AuthControllerTests
         var problemResult = result.Should().BeOfType<ObjectResult>().Subject;
         problemResult.StatusCode.Should().Be(StatusCodes.Status401Unauthorized);
         var problem = problemResult.Value.Should().BeOfType<ProblemDetails>().Subject;
-        problem.Type.Should().Be(Errors.Auth.InvalidCredentials.Code);
-        problem.Title.Should().Be(Errors.Auth.InvalidCredentials.Description);
+        problem.Type.Should().Be(AuthErrors.InvalidCredentials.Code);
+        problem.Title.Should().Be(AuthErrors.InvalidCredentials.Description);
     }
 
     [Fact]

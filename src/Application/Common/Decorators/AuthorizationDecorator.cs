@@ -1,7 +1,7 @@
+using CqrsApiExample.Application.Common.Authentication;
 using CqrsApiExample.Application.Common.Authorization;
 using CqrsApiExample.Application.Common.Interfaces.Authentication;
 using CqrsApiExample.Application.Common.Messaging;
-using CqrsApiExample.Domain.Common.DomainErrors;
 using CqrsApiExample.Domain.Common.Results;
 using CqrsApiExample.Domain.UserAggregate;
 
@@ -72,7 +72,7 @@ public sealed class AuthorizationDecorator<TRequest, TResult>(
 
         if (!currentUser.IsAuthenticated)
         {
-            return Errors.Auth.NotAuthenticated;
+            return AuthErrors.NotAuthenticated;
         }
 
         // Um administrador passa por todas as regras que existem hoje.
@@ -86,6 +86,6 @@ public sealed class AuthorizationDecorator<TRequest, TResult>(
         bool isOwner = request is IOwnerOrAdminRequest ownedRequest
                        && ownedRequest.OwnerId == currentUser.Id;
 
-        return isOwner ? null : Errors.Auth.Forbidden;
+        return isOwner ? null : AuthErrors.Forbidden;
     }
 }

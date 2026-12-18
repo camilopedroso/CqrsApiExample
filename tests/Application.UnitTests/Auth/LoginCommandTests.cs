@@ -3,7 +3,6 @@ using CqrsApiExample.Application.Auth.Commands.Login;
 using CqrsApiExample.Application.Common.Authentication;
 using CqrsApiExample.Application.Common.Interfaces.Authentication;
 using CqrsApiExample.Application.Common.Interfaces.Persistence;
-using CqrsApiExample.Domain.Common.DomainErrors;
 using CqrsApiExample.Domain.UserAggregate;
 using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 using FluentAssertions;
@@ -62,7 +61,7 @@ public class LoginCommandTests
         var result = await _handler.Handle(new LoginCommand("john@doe.com", "wrong"), default);
 
         // Assert
-        result.Errors.Should().ContainSingle().Which.Should().Be(Errors.Auth.InvalidCredentials);
+        result.Errors.Should().ContainSingle().Which.Should().Be(AuthErrors.InvalidCredentials);
         _tokenIssuer.VerifyNoOtherCalls();
     }
 
@@ -78,7 +77,7 @@ public class LoginCommandTests
         var result = await _handler.Handle(new LoginCommand("nobody@doe.com", "secret-password"), default);
 
         // Assert
-        result.Errors.Should().ContainSingle().Which.Should().Be(Errors.Auth.InvalidCredentials);
+        result.Errors.Should().ContainSingle().Which.Should().Be(AuthErrors.InvalidCredentials);
         _passwordHasher.Verify(x => x.Verify("secret-password", null), Times.Once);
         _tokenIssuer.VerifyNoOtherCalls();
     }

@@ -1,7 +1,7 @@
+using CqrsApiExample.Application.Common.Authentication;
 using CqrsApiExample.Application.Common.Interfaces.Authentication;
 using CqrsApiExample.Application.Common.Interfaces.Persistence;
 using CqrsApiExample.Application.Common.Messaging;
-using CqrsApiExample.Domain.Common.DomainErrors;
 using CqrsApiExample.Domain.Common.Results;
 using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 
@@ -52,7 +52,7 @@ public sealed class LoginCommandHandler(
 
         if (credentials is null || !passwordMatches)
         {
-            return Errors.Auth.InvalidCredentials;
+            return AuthErrors.InvalidCredentials;
         }
 
         AccessTokenDto accessToken = accessTokenIssuer.Issue(credentials);

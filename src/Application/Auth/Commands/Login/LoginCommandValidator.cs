@@ -1,5 +1,4 @@
 using CqrsApiExample.Application.Common.Authentication;
-using CqrsApiExample.Domain.Common.DomainErrors;
 using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 using FluentValidation;
 
@@ -21,10 +20,10 @@ public sealed class LoginCommandValidator : AbstractValidator<LoginCommand>
         RuleLevelCascadeMode = CascadeMode.Stop;
 
         RuleFor(x => x.Email)
-            .NotEmpty().WithErrorCode(Errors.Auth.InvalidEmail.Code)
-            .WithMessage(Errors.Auth.InvalidEmail.Description)
-            .MaximumLength(Email.MaxLength).WithErrorCode(Errors.Auth.InvalidEmail.Code)
-            .WithMessage(Errors.Auth.InvalidEmail.Description);
+            .NotEmpty().WithErrorCode(AuthErrors.InvalidEmail.Code)
+            .WithMessage(AuthErrors.InvalidEmail.Description)
+            .MaximumLength(Email.MaxLength).WithErrorCode(AuthErrors.InvalidEmail.Code)
+            .WithMessage(AuthErrors.InvalidEmail.Description);
 
         RuleFor(x => x.Password)
             .NotEmpty()

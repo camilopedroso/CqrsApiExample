@@ -1,8 +1,8 @@
+using CqrsApiExample.Application.Common.Authentication;
 using CqrsApiExample.Application.Common.Authorization;
 using CqrsApiExample.Application.Common.Decorators;
 using CqrsApiExample.Application.Common.Interfaces.Authentication;
 using CqrsApiExample.Application.Common.Messaging;
-using CqrsApiExample.Domain.Common.DomainErrors;
 using CqrsApiExample.Domain.Common.Results;
 using CqrsApiExample.Domain.UserAggregate;
 using FluentAssertions;
@@ -42,7 +42,7 @@ public class AuthorizationDecoratorTests
         var result = await decorator.Handle(new AdminRequest(), default);
 
         // Assert
-        result.Errors.Should().ContainSingle().Which.Should().Be(Errors.Auth.NotAuthenticated);
+        result.Errors.Should().ContainSingle().Which.Should().Be(AuthErrors.NotAuthenticated);
         inner.Calls.Should().Be(0);
     }
 
@@ -58,7 +58,7 @@ public class AuthorizationDecoratorTests
         var result = await decorator.Handle(new AdminRequest(), default);
 
         // Assert
-        result.Errors.Should().ContainSingle().Which.Should().Be(Errors.Auth.Forbidden);
+        result.Errors.Should().ContainSingle().Which.Should().Be(AuthErrors.Forbidden);
         inner.Calls.Should().Be(0);
     }
 
@@ -96,7 +96,7 @@ public class AuthorizationDecoratorTests
 
         // Assert
         asOwner.IsError.Should().BeFalse();
-        asSomeoneElse.Errors.Should().ContainSingle().Which.Should().Be(Errors.Auth.Forbidden);
+        asSomeoneElse.Errors.Should().ContainSingle().Which.Should().Be(AuthErrors.Forbidden);
         inner.Calls.Should().Be(1);
     }
 
