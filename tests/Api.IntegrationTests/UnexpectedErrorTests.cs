@@ -4,6 +4,7 @@ using CqrsApiExample.Application.Common.Interfaces.Persistence;
 using CqrsApiExample.Application.Common.Paging;
 using CqrsApiExample.Application.Users;
 using CqrsApiExample.Domain.UserAggregate;
+using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -39,7 +40,8 @@ public sealed class UnexpectedErrorTests(ApiFixture api)
         public Task<UserDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
             throw new InvalidOperationException(Message);
 
-        public Task<UserCredentialsDto?> GetCredentialsByEmailAsync(string email, CancellationToken cancellationToken) =>
+        public Task<UserCredentialsDto?> GetCredentialsByEmailAsync(
+            Email email, CancellationToken cancellationToken) =>
             throw new InvalidOperationException(Message);
     }
 }

@@ -4,6 +4,7 @@ using CqrsApiExample.Application.Common.Interfaces.Persistence;
 using CqrsApiExample.Application.Common.Paging;
 using CqrsApiExample.Application.Users;
 using CqrsApiExample.Domain.UserAggregate;
+using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 using Microsoft.Data.SqlClient;
 
 namespace CqrsApiExample.Infrastructure.Persistence.Ado;
@@ -131,7 +132,8 @@ internal sealed class AdoUserQueries(SqlConnectionFactory connections) : IUserQu
     ///     A busca do login: id, hash da senha e papel do usuário com este email (normalizado),
     ///     ou <c>null</c>. Usa o índice único de Email.
     /// </summary>
-    public Task<UserCredentialsDto?> GetCredentialsByEmailAsync(string email, CancellationToken cancellationToken)
+    public Task<UserCredentialsDto?> GetCredentialsByEmailAsync(
+        Email email, CancellationToken cancellationToken)
     {
         return AdoRetry.ExecuteAsync(GetCredentialsOnceAsync, cancellationToken);
 
@@ -141,10 +143,11 @@ internal sealed class AdoUserQueries(SqlConnectionFactory connections) : IUserQu
             await using SqlCommand command = new(GetCredentialsByEmailSql, connection);
 
             // Com o tamanho da coluna (nvarchar(256)), para todo tamanho de email usar o mesmo plano de execução.
-            SqlParameter emailParameter = new("@Email", SqlDbType.NVarChar, User.EmailMaxLength)
-            {
-                Value = email
-            };
+            SqlParameter emailParameter =
+                new("@Email", SqlDbType.NVarChar, Email.MaxLength)
+                {
+                    Value = email.Value
+                };
             command.Parameters.Add(emailParameter);
 
             await using SqlDataReader reader = await command.ExecuteReaderAsync(CommandBehavior.SingleRow, token);

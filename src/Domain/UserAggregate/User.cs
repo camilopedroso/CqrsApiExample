@@ -2,6 +2,7 @@ using CqrsApiExample.Domain.Common.DomainErrors;
 using CqrsApiExample.Domain.Common.Models;
 using CqrsApiExample.Domain.Common.Results;
 using CqrsApiExample.Domain.UserAggregate.Events;
+using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 
 namespace CqrsApiExample.Domain.UserAggregate;
 
@@ -22,7 +23,6 @@ public sealed class User : AggregateRoot
     // FluentValidation, para que o banco, as checagens de entrada e as invariantes abaixo nunca divirjam.
     public const int NameMaxLength = 100;
     public const int SurnameMaxLength = 100;
-    public const int EmailMaxLength = 256;
 
     // Espaço para o formato autodescritivo do hasher (algoritmo, iterações, salt, hash).
     public const int PasswordHashMaxLength = 256;
@@ -30,7 +30,7 @@ public sealed class User : AggregateRoot
     // Privado para que Create seja a única forma de criar um usuário válido de fora da classe.
     // O EF Core também o usa para materializar usuários lidos do banco; o Id é gerado
     // por Entity (Guid v7) e sobrescrito pelo EF com o valor gravado.
-    private User(string name, string surname, string email, string passwordHash)
+    private User(string name, string surname, Email email, string passwordHash)
     {
         Name = name;
         Surname = surname;
@@ -41,7 +41,8 @@ public sealed class User : AggregateRoot
     // Setters privados: o estado só muda pelos métodos do próprio agregado.
     public string Name { get; private set; }
     public string Surname { get; private set; }
-    public string Email { get; private set; }
+    // Um value object: já chega validado e normalizado (veja Email.Create).
+    public Email Email { get; private set; }
 
     /// <summary>
     ///     A senha, com hash gerado pelo <c>IPasswordHasher</c> da Application. O domínio nunca
@@ -93,9 +94,15 @@ public sealed class User : AggregateRoot
             errors.Add(Errors.Users.InvalidSurname);
         }
 
-        if (string.IsNullOrWhiteSpace(email) || email.Trim().Length > EmailMaxLength)
+        // A regra do email mora no próprio Email: obrigatório, tamanho
+        // máximo e normalização (sem espaços nas pontas, em minúsculas).
+        // A unicidade não é checada aqui: ela precisa do banco
+        // (ExistsByEmailAsync mais o índice único).
+        Result<Email> emailResult = Email.Create(email);
+
+        if (emailResult.IsError)
         {
-            errors.Add(Errors.Users.InvalidEmail);
+            errors.AddRange(emailResult.Errors);
         }
 
         if (errors.Count > 0)
@@ -106,12 +113,9 @@ public sealed class User : AggregateRoot
         string trimmedName = name.Trim();
         string trimmedSurname = surname.Trim();
 
-        // Os emails são gravados em minúsculas, para que o índice único trate "A@x.com" e "a@x.com"
-        // como o mesmo endereço. A unicidade do email em si não é checada aqui: ela precisa do
-        // banco (ExistsByEmailAsync mais o índice único).
-        string normalizedEmail = NormalizeEmail(email);
+        Email validEmail = emailResult.Value;
 
-        User user = new(trimmedName, trimmedSurname, normalizedEmail, passwordHash);
+        User user = new(trimmedName, trimmedSurname, validEmail, passwordHash);
 
         // O evento só é registrado no agregado: nada é enviado e ninguém é avisado ainda.
         // Quando o command handler faz o commit, a unit of work o grava no outbox na mesma
@@ -120,7 +124,11 @@ public sealed class User : AggregateRoot
         // (por exemplo, o email de boas-vindas), pelo menos uma vez.
         // O evento leva os dados de que os handlers precisam, para que não tenham que carregar o usuário de novo.
         // Ele é gravado pelo nome completo do tipo: renomeá-lo, movê-lo ou mudar seu formato quebra as mensagens pendentes.
-        UserCreatedDomainEvent domainEvent = new(user.Id, user.Name, user.Surname, user.Email);
+        // O email vai como texto, não como Email: o evento é um contrato
+        // gravado no outbox, e um tipo do domínio no formato dele o tornaria
+        // mais frágil.
+        UserCreatedDomainEvent domainEvent =
+            new(user.Id, user.Name, user.Surname, user.Email.Value);
 
         user.RaiseDomainEvent(domainEvent);
 
@@ -132,10 +140,4 @@ public sealed class User : AggregateRoot
     ///     desenvolvimento o faz (um admin é criado por quem opera o sistema, nunca por um cliente).
     /// </summary>
     public void GrantAdmin() => Role = UserRole.Admin;
-
-    /// <summary>
-    ///     A forma em que um email é gravado: sem espaços nas pontas e em minúsculas. Quem busca
-    ///     um usuário por email (o login, por exemplo) o normaliza do mesmo jeito antes.
-    /// </summary>
-    public static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
 }

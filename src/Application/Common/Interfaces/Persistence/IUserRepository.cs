@@ -1,4 +1,5 @@
 using CqrsApiExample.Domain.UserAggregate;
+using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 
 namespace CqrsApiExample.Application.Common.Interfaces.Persistence;
 
@@ -36,11 +37,11 @@ public interface IUserRepository
     ///     lança <c>UniqueConstraintViolationException</c>.
     /// </remarks>
     /// <param name="email">
-    ///     O email normalizado (sem espaços nas pontas e em minúsculas, como <c>User.Create</c> o grava),
-    ///     então passe <c>user.Email</c>, não a entrada crua.
+    ///     O email já normalizado: um <see cref="Email"/> só existe assim.
     /// </param>
     /// <param name="cancellationToken">O token do request.</param>
-    Task<bool> ExistsByEmailAsync(string email, CancellationToken cancellationToken);
+    Task<bool> ExistsByEmailAsync(
+        Email email, CancellationToken cancellationToken);
 
     /// <summary>
     ///     Rastreia um usuário novo, para ser inserido no próximo <see cref="IUnitOfWork.SaveChangesAsync"/>.

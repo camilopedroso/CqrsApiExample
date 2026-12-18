@@ -5,6 +5,7 @@ using CqrsApiExample.Application.Common.Interfaces.Authentication;
 using CqrsApiExample.Application.Common.Interfaces.Persistence;
 using CqrsApiExample.Domain.Common.Models;
 using CqrsApiExample.Domain.UserAggregate;
+using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 using CqrsApiExample.Infrastructure.Outbox;
 using CqrsApiExample.Infrastructure.Persistence.Configurations;
 using Microsoft.Data.SqlClient;
@@ -220,7 +221,8 @@ internal sealed class AdoUnitOfWork(
             Parameter($"@{p}Id", SqlDbType.UniqueIdentifier, user.Id),
             Parameter($"@{p}Name", SqlDbType.NVarChar, user.Name, User.NameMaxLength),
             Parameter($"@{p}Surname", SqlDbType.NVarChar, user.Surname, User.SurnameMaxLength),
-            Parameter($"@{p}Email", SqlDbType.NVarChar, user.Email, User.EmailMaxLength),
+            // O value object vai como texto (Value), como no converter do EF.
+            Parameter($"@{p}Email", SqlDbType.NVarChar, user.Email.Value, Email.MaxLength),
             Parameter($"@{p}PasswordHash", SqlDbType.NVarChar, user.PasswordHash, User.PasswordHashMaxLength),
             // Pelo nome, como no mapeamento do EF (HasConversion<string>).
             Parameter($"@{p}Role", SqlDbType.NVarChar, user.Role.ToString(), UserConfiguration.RoleMaxLength),

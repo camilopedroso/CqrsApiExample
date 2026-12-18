@@ -5,6 +5,7 @@ using CqrsApiExample.Application.Common.Interfaces.Authentication;
 using CqrsApiExample.Application.Common.Interfaces.Persistence;
 using CqrsApiExample.Domain.Common.DomainErrors;
 using CqrsApiExample.Domain.UserAggregate;
+using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 using FluentAssertions;
 using Moq;
 
@@ -14,6 +15,9 @@ public class LoginCommandTests
 {
     private static readonly UserCredentialsDto Credentials = new(Guid.NewGuid(), "stored-hash", UserRole.Member);
     private static readonly AccessTokenDto Token = new("a.jwt.token", TimeSpan.FromMinutes(30));
+
+    // O email normalizado, como a busca do login o recebe.
+    private static readonly Email JohnEmail = Email.Create("john@doe.com").Value;
 
     private readonly Mock<IUserQueries> _userQueries = new();
     private readonly Mock<IPasswordHasher> _passwordHasher = new();
@@ -32,7 +36,7 @@ public class LoginCommandTests
     public async Task Handle_Should_Issue_Token_When_Password_Matches()
     {
         // Arrange: a busca usa o email normalizado
-        _userQueries.Setup(x => x.GetCredentialsByEmailAsync("john@doe.com", It.IsAny<CancellationToken>()))
+        _userQueries.Setup(x => x.GetCredentialsByEmailAsync(JohnEmail, It.IsAny<CancellationToken>()))
                     .ReturnsAsync(Credentials);
         _passwordHasher.Setup(x => x.Verify("secret-password", "stored-hash")).Returns(true);
 
@@ -50,7 +54,7 @@ public class LoginCommandTests
     public async Task Handle_Should_Return_InvalidCredentials_When_Password_Is_Wrong()
     {
         // Arrange
-        _userQueries.Setup(x => x.GetCredentialsByEmailAsync("john@doe.com", It.IsAny<CancellationToken>()))
+        _userQueries.Setup(x => x.GetCredentialsByEmailAsync(JohnEmail, It.IsAny<CancellationToken>()))
                     .ReturnsAsync(Credentials);
         _passwordHasher.Setup(x => x.Verify("wrong", "stored-hash")).Returns(false);
 
@@ -67,7 +71,7 @@ public class LoginCommandTests
     public async Task Handle_Should_Return_The_Same_Error_And_Still_Verify_When_Email_Is_Unknown()
     {
         // Arrange: sem usuário; o hasher é chamado para verificar contra nenhum hash (ele gasta o mesmo tempo)
-        _userQueries.Setup(x => x.GetCredentialsByEmailAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+        _userQueries.Setup(x => x.GetCredentialsByEmailAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>()))
                     .ReturnsAsync((UserCredentialsDto?)null);
 
         // Act

@@ -1,6 +1,7 @@
 using BenchmarkDotNet.Attributes;
 using CqrsApiExample.Application.Common.Paging;
 using CqrsApiExample.Application.Users;
+using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 using CqrsApiExample.Infrastructure.Persistence;
 using CqrsApiExample.Infrastructure.Persistence.Ado;
 using CqrsApiExample.Infrastructure.Persistence.Queries;
@@ -23,7 +24,7 @@ public class ReadBenchmarks
     private DbContextOptions<ApplicationDbContext> _efCoreOptions = null!;
     private SqlConnectionFactory _connections = null!;
     private Guid _existingId;
-    private string _existingEmail = null!;
+    private Email _existingEmail = null!;
 
     [GlobalSetup]
     public void Setup()

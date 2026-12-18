@@ -1,5 +1,6 @@
 using CqrsApiExample.Domain.Common.Results;
 using CqrsApiExample.Domain.UserAggregate;
+using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 
 namespace CqrsApiExample.Domain.Common.DomainErrors;
 
@@ -21,7 +22,7 @@ public static partial class Errors
                                                                description: $"O sobrenome é obrigatório e deve ter no máximo {User.SurnameMaxLength} caracteres.",
                                                                field: nameof(User.Surname));
         public static Error InvalidEmail => Error.Validation(code: "User.InvalidEmail",
-                                                             description: $"O email é obrigatório, deve ser um endereço válido e ter no máximo {User.EmailMaxLength} caracteres.",
+                                                             description: $"O email é obrigatório, deve ser um endereço válido e ter no máximo {Email.MaxLength} caracteres.",
                                                              field: nameof(User.Email));
     }
 }

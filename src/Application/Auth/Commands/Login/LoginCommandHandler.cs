@@ -3,7 +3,7 @@ using CqrsApiExample.Application.Common.Interfaces.Persistence;
 using CqrsApiExample.Application.Common.Messaging;
 using CqrsApiExample.Domain.Common.DomainErrors;
 using CqrsApiExample.Domain.Common.Results;
-using CqrsApiExample.Domain.UserAggregate;
+using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 
 namespace CqrsApiExample.Application.Auth.Commands.Login;
 
@@ -30,10 +30,21 @@ public sealed class LoginCommandHandler(
 {
     public async Task<Result<AccessTokenDto>> Handle(LoginCommand request, CancellationToken cancellationToken)
     {
-        // Os emails gravados estão sem espaços nas pontas e em minúsculas (User.Create), então a busca usa a mesma forma.
-        string email = User.NormalizeEmail(request.Email);
+        // Email.Create normaliza o email como ele foi gravado (sem espaços
+        // nas pontas, em minúsculas), então a busca usa a mesma forma.
+        Result<Email> emailResult = Email.Create(request.Email);
 
-        UserCredentialsDto? credentials = await userQueries.GetCredentialsByEmailAsync(email, cancellationToken);
+        // Um email inválido (o validator já os barra) segue o mesmo caminho
+        // de um email desconhecido: credentials fica null, o Verify abaixo
+        // gasta o mesmo tempo e a resposta é a mesma.
+        UserCredentialsDto? credentials = null;
+
+        if (!emailResult.IsError)
+        {
+            Email email = emailResult.Value;
+            credentials = await userQueries.GetCredentialsByEmailAsync(
+                email, cancellationToken);
+        }
 
         // null quando o email é desconhecido: o Verify ainda faz o trabalho caro e depois devolve false.
         string? passwordHash = credentials?.PasswordHash;

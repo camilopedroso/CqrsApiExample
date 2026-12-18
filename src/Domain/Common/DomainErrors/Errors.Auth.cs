@@ -1,5 +1,5 @@
 using CqrsApiExample.Domain.Common.Results;
-using CqrsApiExample.Domain.UserAggregate;
+using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 
 namespace CqrsApiExample.Domain.Common.DomainErrors;
 
@@ -26,7 +26,7 @@ public static partial class Errors
         // nunca se a conta existe. O erro da senha fica na Application
         // (PasswordErrors), porque o domínio não conhece as regras de senha.
         public static Error InvalidEmail => Error.Validation(code: "Auth.InvalidEmail",
-                                                             description: $"O email é obrigatório e deve ter no máximo {User.EmailMaxLength} caracteres.",
+                                                             description: $"O email é obrigatório e deve ter no máximo {Email.MaxLength} caracteres.",
                                                              field: "Email");
     }
 }

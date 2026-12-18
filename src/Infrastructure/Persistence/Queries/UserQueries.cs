@@ -2,6 +2,7 @@ using CqrsApiExample.Application.Auth;
 using CqrsApiExample.Application.Common.Interfaces.Persistence;
 using CqrsApiExample.Application.Common.Paging;
 using CqrsApiExample.Application.Users;
+using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 
 namespace CqrsApiExample.Infrastructure.Persistence.Queries;
@@ -10,6 +11,11 @@ namespace CqrsApiExample.Infrastructure.Persistence.Queries;
 ///     Projeta direto para <see cref="UserDto"/>: só as colunas necessárias
 ///     são selecionadas, e nada é rastreado pelo change tracker.
 /// </summary>
+/// <remarks>
+///     O <c>u.Email.Value</c> das projeções só funciona porque fica no
+///     Select final, que o EF roda no cliente depois de ler a coluna. Num
+///     Where ele não seria traduzido: lá, compare o Email inteiro.
+/// </remarks>
 internal sealed class UserQueries(ApplicationDbContext context) : IUserQueries
 {
     // Duas idas e voltas (COUNT e depois a página). O Id desempata usuários criados no mesmo
@@ -26,7 +32,7 @@ internal sealed class UserQueries(ApplicationDbContext context) : IUserQueries
                                            .ThenBy(u => u.Id)
                                            .Skip(offset)
                                            .Take(pageSize)
-                                           .Select(u => new UserDto(u.Id, u.Name, u.Surname, u.Email))
+                                           .Select(u => new UserDto(u.Id, u.Name, u.Surname, u.Email.Value))
                                            .ToListAsync(cancellationToken);
 
         PagedResult<UserDto> result = new(users, page, pageSize, totalCount);
@@ -39,12 +45,13 @@ internal sealed class UserQueries(ApplicationDbContext context) : IUserQueries
         return context.Users
                       .AsNoTracking()
                       .Where(u => u.Id == id)
-                      .Select(u => new UserDto(u.Id, u.Name, u.Surname, u.Email))
+                      .Select(u => new UserDto(u.Id, u.Name, u.Surname, u.Email.Value))
                       .SingleOrDefaultAsync(cancellationToken);
     }
 
     // Usa o índice único de Email; seleciona só as colunas de que o login precisa.
-    public Task<UserCredentialsDto?> GetCredentialsByEmailAsync(string email, CancellationToken cancellationToken)
+    public Task<UserCredentialsDto?> GetCredentialsByEmailAsync(
+        Email email, CancellationToken cancellationToken)
     {
         return context.Users
                       .AsNoTracking()

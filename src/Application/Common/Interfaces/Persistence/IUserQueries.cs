@@ -1,6 +1,7 @@
 using CqrsApiExample.Application.Auth;
 using CqrsApiExample.Application.Common.Paging;
 using CqrsApiExample.Application.Users;
+using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 
 namespace CqrsApiExample.Application.Common.Interfaces.Persistence;
 
@@ -46,9 +47,11 @@ public interface IUserQueries
 
     /// <summary>O id, o email e o hash da senha do usuário com este email, para o login.</summary>
     /// <param name="email">
-    ///     O email normalizado (<c>User.NormalizeEmail</c>), como está gravado; a busca é por igualdade exata.
+    ///     O email já normalizado, como está gravado: a busca é por igualdade
+    ///     exata.
     /// </param>
     /// <param name="cancellationToken">O token do request.</param>
     /// <returns><see langword="null" /> quando nenhum usuário tem este email.</returns>
-    Task<UserCredentialsDto?> GetCredentialsByEmailAsync(string email, CancellationToken cancellationToken);
+    Task<UserCredentialsDto?> GetCredentialsByEmailAsync(
+        Email email, CancellationToken cancellationToken);
 }

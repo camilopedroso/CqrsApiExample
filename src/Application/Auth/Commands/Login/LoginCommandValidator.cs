@@ -1,6 +1,6 @@
 using CqrsApiExample.Application.Common.Authentication;
 using CqrsApiExample.Domain.Common.DomainErrors;
-using CqrsApiExample.Domain.UserAggregate;
+using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 using FluentValidation;
 
 namespace CqrsApiExample.Application.Auth.Commands.Login;
@@ -23,7 +23,7 @@ public sealed class LoginCommandValidator : AbstractValidator<LoginCommand>
         RuleFor(x => x.Email)
             .NotEmpty().WithErrorCode(Errors.Auth.InvalidEmail.Code)
             .WithMessage(Errors.Auth.InvalidEmail.Description)
-            .MaximumLength(User.EmailMaxLength).WithErrorCode(Errors.Auth.InvalidEmail.Code)
+            .MaximumLength(Email.MaxLength).WithErrorCode(Errors.Auth.InvalidEmail.Code)
             .WithMessage(Errors.Auth.InvalidEmail.Description);
 
         RuleFor(x => x.Password)

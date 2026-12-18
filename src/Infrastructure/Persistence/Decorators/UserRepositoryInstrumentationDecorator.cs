@@ -1,5 +1,6 @@
 using CqrsApiExample.Application.Common.Interfaces.Persistence;
 using CqrsApiExample.Domain.UserAggregate;
+using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 using CqrsApiExample.Infrastructure.Persistence.Instrumentation;
 
 namespace CqrsApiExample.Infrastructure.Persistence.Decorators;
@@ -39,7 +40,8 @@ internal sealed class UserRepositoryInstrumentationDecorator(IUserRepository inn
     /// <summary>
     ///     Mede a ida e volta ao banco da checagem de email duplicado, até o resultado chegar.
     /// </summary>
-    public Task<bool> ExistsByEmailAsync(string email, CancellationToken cancellationToken)
+    public Task<bool> ExistsByEmailAsync(
+        Email email, CancellationToken cancellationToken)
     {
         return instrumentation.MeasureAsync(ExistsByEmailOperation, CallInner);
 

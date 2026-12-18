@@ -19,7 +19,7 @@ public class UserTests
         result.Value.Id.Should().NotBeEmpty();
         result.Value.Name.Should().Be("John");
         result.Value.Surname.Should().Be("Doe");
-        result.Value.Email.Should().Be("john@doe.com");
+        result.Value.Email.Value.Should().Be("john@doe.com");
     }
 
     [Fact]
@@ -130,16 +130,5 @@ public class UserTests
 
         // Assert
         user.Role.Should().Be(UserRole.Admin);
-    }
-
-    [Fact]
-    [Trait("Category", "Domain")]
-    public void NormalizeEmail_Should_Match_What_Create_Stores()
-    {
-        // Act
-        var user = User.Create("John", "Doe", "  John@Doe.COM ", "hashed-password").Value;
-
-        // Assert
-        User.NormalizeEmail("  John@Doe.COM ").Should().Be(user.Email);
     }
 }

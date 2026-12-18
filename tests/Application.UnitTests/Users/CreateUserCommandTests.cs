@@ -6,6 +6,7 @@ using CqrsApiExample.Application.Users.Commands.CreateUser;
 using CqrsApiExample.Domain.Common.DomainErrors;
 using CqrsApiExample.Domain.UserAggregate;
 using CqrsApiExample.Domain.UserAggregate.Events;
+using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 using FluentAssertions;
 using Moq;
 
@@ -36,7 +37,7 @@ public class CreateUserCommandTests
     public async Task Handle_Should_Create_User()
     {
         // Arrange
-        _userRepository.Setup(x => x.ExistsByEmailAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+        _userRepository.Setup(x => x.ExistsByEmailAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>()))
                        .ReturnsAsync(false);
 
         // Act
@@ -59,7 +60,7 @@ public class CreateUserCommandTests
     public async Task Handle_Should_Return_Duplicate_Email_When_Email_Exists()
     {
         // Arrange
-        _userRepository.Setup(x => x.ExistsByEmailAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+        _userRepository.Setup(x => x.ExistsByEmailAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>()))
                        .ReturnsAsync(true);
 
         // Act
@@ -76,7 +77,7 @@ public class CreateUserCommandTests
     public async Task Handle_Should_Return_Duplicate_Email_When_Unique_Constraint_Is_Violated_On_Save()
     {
         // Arrange: outra requisição inseriu o mesmo email entre a checagem e a gravação
-        _userRepository.Setup(x => x.ExistsByEmailAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+        _userRepository.Setup(x => x.ExistsByEmailAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>()))
                        .ReturnsAsync(false);
         _unitOfWork.Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()))
                    .ThrowsAsync(new UniqueConstraintViolationException("UNIQUE constraint failed",
@@ -95,7 +96,7 @@ public class CreateUserCommandTests
     public async Task Handle_Should_Let_Unexpected_Exceptions_Propagate()
     {
         // Arrange: falhas inesperadas são tratadas pelo handler global de exceções
-        _userRepository.Setup(x => x.ExistsByEmailAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+        _userRepository.Setup(x => x.ExistsByEmailAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>()))
                        .ReturnsAsync(false);
         _unitOfWork.Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()))
                    .ThrowsAsync(new InvalidOperationException("Error occurred while saving."));
@@ -164,7 +165,7 @@ public class CreateUserCommandTests
     public async Task Handle_Should_Store_Only_The_Password_Hash()
     {
         // Arrange
-        _userRepository.Setup(x => x.ExistsByEmailAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+        _userRepository.Setup(x => x.ExistsByEmailAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>()))
                        .ReturnsAsync(false);
 
         // Act

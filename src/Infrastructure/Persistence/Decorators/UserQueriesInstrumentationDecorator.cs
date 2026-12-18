@@ -2,6 +2,7 @@ using CqrsApiExample.Application.Auth;
 using CqrsApiExample.Application.Common.Interfaces.Persistence;
 using CqrsApiExample.Application.Common.Paging;
 using CqrsApiExample.Application.Users;
+using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 using CqrsApiExample.Infrastructure.Persistence.Instrumentation;
 
 namespace CqrsApiExample.Infrastructure.Persistence.Decorators;
@@ -66,7 +67,8 @@ internal sealed class UserQueriesInstrumentationDecorator(IUserQueries inner,
     ///     Mede a busca do login por email (o índice único). Um email desconhecido ainda conta como
     ///     <c>succeeded</c>; o handler o transforma em Auth.InvalidCredentials.
     /// </summary>
-    public Task<UserCredentialsDto?> GetCredentialsByEmailAsync(string email, CancellationToken cancellationToken)
+    public Task<UserCredentialsDto?> GetCredentialsByEmailAsync(
+        Email email, CancellationToken cancellationToken)
     {
         return instrumentation.MeasureAsync(GetCredentialsByEmailOperation, CallInner);
 

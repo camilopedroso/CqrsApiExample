@@ -3,6 +3,7 @@ using CqrsApiExample.Application.Common.Exceptions;
 using CqrsApiExample.Application.Users;
 using CqrsApiExample.Domain.UserAggregate;
 using CqrsApiExample.Domain.UserAggregate.Events;
+using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 using CqrsApiExample.Infrastructure.Outbox;
 using CqrsApiExample.Infrastructure.Persistence.Ado;
 using CqrsApiExample.Infrastructure.Persistence.Queries;
@@ -30,6 +31,10 @@ public sealed class AdoCommandPerStatementPersistenceTests(SqlServerFixture sqlS
 /// </summary>
 public abstract class AdoPersistenceContract : IAsyncLifetime
 {
+    // As buscas por email recebem um Email, que já vem normalizado.
+    private static readonly Email JohnEmail = Email.Create("john@doe.com").Value;
+    private static readonly Email JaneEmail = Email.Create("jane@doe.com").Value;
+
     private readonly TestDatabase _database;
     private readonly AdoWriteMode _mode;
 
@@ -62,7 +67,7 @@ public abstract class AdoPersistenceContract : IAsyncLifetime
         var saved = await readContext.Users.SingleAsync(u => u.Id == user.Id);
         saved.Name.Should().Be("John");
         saved.Surname.Should().Be("Doe");
-        saved.Email.Should().Be("john@doe.com");
+        saved.Email.Value.Should().Be("john@doe.com");
         saved.CreatedAt.Should().Be(TestDatabase.Start.UtcDateTime);
         saved.ModifiedAt.Should().BeNull();
         saved.CreatedBy.Should().BeNull("nobody was signed in");
@@ -118,7 +123,7 @@ public abstract class AdoPersistenceContract : IAsyncLifetime
         // Assert
         await using var readContext = _database.CreateContext();
         (await readContext.Users.Select(u => u.Email).ToListAsync())
-            .Should().BeEquivalentTo("john@doe.com", "jane@doe.com");
+            .Should().BeEquivalentTo([JohnEmail, JaneEmail]);
         (await readContext.OutboxMessages.Select(m => m.Content).ToListAsync())
             .Select(content => OutboxSerializer.Deserialize(typeof(UserCreatedDomainEvent).FullName!, content))
             .Should().BeEquivalentTo([
@@ -152,8 +157,8 @@ public abstract class AdoPersistenceContract : IAsyncLifetime
         var repository = _database.CreateAdoScope(_mode).Repository;
 
         // Act & Assert
-        (await repository.ExistsByEmailAsync("john@doe.com", default)).Should().BeTrue();
-        (await repository.ExistsByEmailAsync("jane@doe.com", default)).Should().BeFalse();
+        (await repository.ExistsByEmailAsync(JohnEmail, default)).Should().BeTrue();
+        (await repository.ExistsByEmailAsync(JaneEmail, default)).Should().BeFalse();
     }
 
     [Fact]
@@ -242,9 +247,9 @@ public abstract class AdoPersistenceContract : IAsyncLifetime
         await using var context = _database.CreateContext();
 
         // Act
-        var fromAdo = await _database.CreateAdoScope(_mode).Queries.GetCredentialsByEmailAsync("john@doe.com", default);
-        var fromEfCore = await new UserQueries(context).GetCredentialsByEmailAsync("john@doe.com", default);
-        var missing = await _database.CreateAdoScope(_mode).Queries.GetCredentialsByEmailAsync("jane@doe.com", default);
+        var fromAdo = await _database.CreateAdoScope(_mode).Queries.GetCredentialsByEmailAsync(JohnEmail, default);
+        var fromEfCore = await new UserQueries(context).GetCredentialsByEmailAsync(JohnEmail, default);
+        var missing = await _database.CreateAdoScope(_mode).Queries.GetCredentialsByEmailAsync(JaneEmail, default);
 
         // Assert
         fromAdo.Should().Be(new UserCredentialsDto(user.Id, "stored-hash", UserRole.Admin));

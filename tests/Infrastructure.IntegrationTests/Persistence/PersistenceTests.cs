@@ -2,6 +2,7 @@ using CqrsApiExample.Application.Common.Exceptions;
 using CqrsApiExample.Application.Users;
 using CqrsApiExample.Domain.UserAggregate;
 using CqrsApiExample.Domain.UserAggregate.Events;
+using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 using CqrsApiExample.Infrastructure.Outbox;
 using CqrsApiExample.Infrastructure.Persistence.Queries;
 using CqrsApiExample.Infrastructure.Persistence.Repositories;
@@ -19,6 +20,10 @@ namespace CqrsApiExample.Infrastructure.IntegrationTests.Persistence;
 [Collection(SqlServerCollection.Name)]
 public sealed class PersistenceTests(SqlServerFixture sqlServer) : IAsyncLifetime
 {
+    // As buscas por email recebem um Email, que já vem normalizado.
+    private static readonly Email JohnEmail = Email.Create("john@doe.com").Value;
+    private static readonly Email JaneEmail = Email.Create("jane@doe.com").Value;
+
     private readonly TestDatabase _database = new(sqlServer);
 
     public Task InitializeAsync() => _database.CreateAsync();
@@ -43,7 +48,7 @@ public sealed class PersistenceTests(SqlServerFixture sqlServer) : IAsyncLifetim
         await using var readContext = _database.CreateContext();
         var saved = await readContext.Users.SingleAsync(u => u.Id == user.Id);
         saved.Should().Be(user);
-        saved.Email.Should().Be("john@doe.com");
+        saved.Email.Value.Should().Be("john@doe.com");
         saved.PasswordHash.Should().Be("hashed-password");
         saved.CreatedAt.Should().Be(TestDatabase.Start.UtcDateTime);
         saved.ModifiedAt.Should().BeNull();
@@ -105,8 +110,8 @@ public sealed class PersistenceTests(SqlServerFixture sqlServer) : IAsyncLifetim
         var repository = new UserRepository(context);
 
         // Act & Assert
-        (await repository.ExistsByEmailAsync("john@doe.com", default)).Should().BeTrue();
-        (await repository.ExistsByEmailAsync("jane@doe.com", default)).Should().BeFalse();
+        (await repository.ExistsByEmailAsync(JohnEmail, default)).Should().BeTrue();
+        (await repository.ExistsByEmailAsync(JaneEmail, default)).Should().BeFalse();
     }
 
     [Fact]

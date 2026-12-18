@@ -1,6 +1,7 @@
 using CqrsApiExample.Application.Common.Authentication;
 using CqrsApiExample.Domain.Common.DomainErrors;
 using CqrsApiExample.Domain.UserAggregate;
+using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 using FluentValidation;
 
 namespace CqrsApiExample.Application.Users.Commands.CreateUser;
@@ -57,7 +58,7 @@ public sealed class CreateUserCommandValidator : AbstractValidator<CreateUserCom
         RuleFor(x => x.Email)
             .NotEmpty().WithErrorCode(Errors.Users.InvalidEmail.Code)
             .WithMessage(Errors.Users.InvalidEmail.Description)
-            .MaximumLength(User.EmailMaxLength).WithErrorCode(Errors.Users.InvalidEmail.Code)
+            .MaximumLength(Email.MaxLength).WithErrorCode(Errors.Users.InvalidEmail.Code)
             .WithMessage(Errors.Users.InvalidEmail.Description)
             .EmailAddress().WithErrorCode(Errors.Users.InvalidEmail.Code)
             .WithMessage(Errors.Users.InvalidEmail.Description);

@@ -12,6 +12,12 @@ public sealed record UserDto(
     string Surname,
     string Email)
 {
-    public static UserDto From(User user) =>
-        new(user.Id, user.Name, user.Surname, user.Email);
+    public static UserDto From(User user)
+    {
+        // O read model expõe o email como texto: o value object fica no
+        // domínio.
+        var dto = new UserDto(
+            user.Id, user.Name, user.Surname, user.Email.Value);
+        return dto;
+    }
 }

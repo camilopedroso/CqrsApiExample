@@ -1,6 +1,7 @@
 using System.Data;
 using CqrsApiExample.Application.Common.Interfaces.Persistence;
 using CqrsApiExample.Domain.UserAggregate;
+using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 using Microsoft.Data.SqlClient;
 
 namespace CqrsApiExample.Infrastructure.Persistence.Ado;
@@ -30,7 +31,8 @@ internal sealed class AdoUserRepository(SqlConnectionFactory connections, AdoCha
     ///     A checagem rápida de email duplicado do <c>CreateUserCommandHandler</c>. Ela não substitui o
     ///     índice único: duas requisições concorrentes podem receber <c>false</c>, e o índice rejeita a segunda.
     /// </summary>
-    public Task<bool> ExistsByEmailAsync(string email, CancellationToken cancellationToken)
+    public Task<bool> ExistsByEmailAsync(
+        Email email, CancellationToken cancellationToken)
     {
         // Uma leitura não altera nada, então repetir a tentativa inteira depois de uma falha transitória é seguro.
         // O AdoRetry espelha o EnableRetryOnFailure do EF Core (3 retentativas, no máximo 5 s entre elas).
@@ -44,10 +46,11 @@ internal sealed class AdoUserRepository(SqlConnectionFactory connections, AdoCha
 
             // Tipo e tamanho explícitos, iguais aos da coluna (nvarchar(256)): senão o SqlClient usaria o
             // tamanho do valor, e cada tamanho de email compilaria seu próprio plano de execução.
-            SqlParameter emailParameter = new("@Email", SqlDbType.NVarChar, User.EmailMaxLength)
-            {
-                Value = email
-            };
+            SqlParameter emailParameter =
+                new("@Email", SqlDbType.NVarChar, Email.MaxLength)
+                {
+                    Value = email.Value
+                };
             command.Parameters.Add(emailParameter);
 
             object? scalar = await command.ExecuteScalarAsync(token);

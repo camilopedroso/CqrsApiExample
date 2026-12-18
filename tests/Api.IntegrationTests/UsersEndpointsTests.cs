@@ -7,6 +7,7 @@ using CqrsApiExample.Contracts.Common;
 using CqrsApiExample.Contracts.User;
 using CqrsApiExample.Domain.Common.DomainErrors;
 using CqrsApiExample.Domain.UserAggregate;
+using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 using CqrsApiExample.Infrastructure.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -174,7 +175,8 @@ public abstract class UsersEndpointsContract(ApiFactory factory)
 
         using var scope = _factory.Services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        (await context.Users.CountAsync(user => user.Email == email)).Should().Be(1);
+        Email storedEmail = Email.Create(email).Value;
+        (await context.Users.CountAsync(user => user.Email == storedEmail)).Should().Be(1);
         await ExactlyOneEmailAsync(email);
     }
 
