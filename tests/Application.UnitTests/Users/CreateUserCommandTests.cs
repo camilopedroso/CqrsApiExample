@@ -1,3 +1,4 @@
+using CqrsApiExample.Application.Common.Authentication;
 using CqrsApiExample.Application.Common.Exceptions;
 using CqrsApiExample.Application.Common.Interfaces.Authentication;
 using CqrsApiExample.Application.Common.Interfaces.Persistence;
@@ -186,9 +187,9 @@ public class CreateUserCommandTests
 
         // Assert
         var error = result.Errors.Should().ContainSingle().Subject;
-        error.ErrorCode.Should().Be(Errors.Users.InvalidPassword.Code);
+        error.ErrorCode.Should().Be(PasswordErrors.InvalidNewPassword.Code);
         error.PropertyName.Should().Be("Password");
-        error.ErrorMessage.Should().Be(Errors.Users.InvalidPassword.Description);
+        error.ErrorMessage.Should().Be(PasswordErrors.InvalidNewPassword.Description);
     }
 
     [Fact]
@@ -196,10 +197,10 @@ public class CreateUserCommandTests
     public void CreateUserCommandValidator_Should_Reject_Password_Longer_Than_The_Maximum()
     {
         // Act
-        var result = _validator.Validate(_command with { Password = new string('a', User.PasswordMaxLength + 1) });
+        var result = _validator.Validate(_command with { Password = new string('a', PasswordRules.MaxLength + 1) });
 
         // Assert
-        result.Errors.Should().ContainSingle().Which.ErrorCode.Should().Be(Errors.Users.InvalidPassword.Code);
+        result.Errors.Should().ContainSingle().Which.ErrorCode.Should().Be(PasswordErrors.InvalidNewPassword.Code);
     }
 
     [Fact]

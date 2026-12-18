@@ -22,13 +22,11 @@ public static partial class Errors
         public static Error Forbidden => Error.Forbidden(code: "Auth.Forbidden",
                                                          description: "Você não tem permissão para fazer isto.");
 
-        // Checagens da entrada do login. Só dizem que um campo falta ou é longo demais, nunca
-        // se a conta existe.
+        // Checagem do email no login. Só diz que o campo falta ou é longo demais,
+        // nunca se a conta existe. O erro da senha fica na Application
+        // (PasswordErrors), porque o domínio não conhece as regras de senha.
         public static Error InvalidEmail => Error.Validation(code: "Auth.InvalidEmail",
                                                              description: $"O email é obrigatório e deve ter no máximo {User.EmailMaxLength} caracteres.",
                                                              field: "Email");
-        public static Error InvalidPassword => Error.Validation(code: "Auth.InvalidPassword",
-                                                                description: $"A senha é obrigatória e deve ter no máximo {User.PasswordMaxLength} caracteres.",
-                                                                field: "Password");
     }
 }

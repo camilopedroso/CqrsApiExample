@@ -1,5 +1,6 @@
 using CqrsApiExample.Application.Auth;
 using CqrsApiExample.Application.Auth.Commands.Login;
+using CqrsApiExample.Application.Common.Authentication;
 using CqrsApiExample.Application.Common.Interfaces.Authentication;
 using CqrsApiExample.Application.Common.Interfaces.Persistence;
 using CqrsApiExample.Domain.Common.DomainErrors;
@@ -114,10 +115,10 @@ public class LoginCommandTests
     public void LoginCommandValidator_Should_Reject_Password_Longer_Than_The_Maximum()
     {
         // Act
-        var result = _validator.Validate(new LoginCommand("john@doe.com", new string('a', User.PasswordMaxLength + 1)));
+        var result = _validator.Validate(new LoginCommand("john@doe.com", new string('a', PasswordRules.MaxLength + 1)));
 
         // Assert
-        result.Errors.Should().ContainSingle().Which.ErrorCode.Should().Be(Errors.Auth.InvalidPassword.Code);
+        result.Errors.Should().ContainSingle().Which.ErrorCode.Should().Be(PasswordErrors.InvalidLoginPassword.Code);
     }
 
     [Fact]

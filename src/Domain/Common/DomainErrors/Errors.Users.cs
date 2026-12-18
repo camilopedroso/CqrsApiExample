@@ -23,9 +23,5 @@ public static partial class Errors
         public static Error InvalidEmail => Error.Validation(code: "User.InvalidEmail",
                                                              description: $"O email é obrigatório, deve ser um endereço válido e ter no máximo {User.EmailMaxLength} caracteres.",
                                                              field: nameof(User.Email));
-        // Só o validator devolve este erro: o domínio recebe a senha já com hash.
-        public static Error InvalidPassword => Error.Validation(code: "User.InvalidPassword",
-                                                                description: $"A senha deve ter entre {User.PasswordMinLength} e {User.PasswordMaxLength} caracteres.",
-                                                                field: "Password");
     }
 }

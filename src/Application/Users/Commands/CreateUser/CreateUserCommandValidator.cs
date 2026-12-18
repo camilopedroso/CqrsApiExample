@@ -1,3 +1,4 @@
+using CqrsApiExample.Application.Common.Authentication;
 using CqrsApiExample.Domain.Common.DomainErrors;
 using CqrsApiExample.Domain.UserAggregate;
 using FluentValidation;
@@ -63,11 +64,15 @@ public sealed class CreateUserCommandValidator : AbstractValidator<CreateUserCom
 
         // Só o tamanho, como a orientação atual (NIST SP 800-63B) recomenda: nenhuma mistura forçada de
         // tipos de caractere. O máximo mantém entradas enormes longe do hasher, que é lento.
-        // A mensagem do erro de domínio informa os dois limites de uma vez.
+        // A mensagem do erro informa os dois limites de uma vez. As regras e
+        // o erro ficam na Application (PasswordRules, PasswordErrors): o
+        // domínio só recebe o hash.
         RuleFor(x => x.Password)
-            .NotEmpty().WithErrorCode(Errors.Users.InvalidPassword.Code)
-            .WithMessage(Errors.Users.InvalidPassword.Description)
-            .Length(User.PasswordMinLength, User.PasswordMaxLength).WithErrorCode(Errors.Users.InvalidPassword.Code)
-            .WithMessage(Errors.Users.InvalidPassword.Description);
+            .NotEmpty()
+            .WithErrorCode(PasswordErrors.InvalidNewPassword.Code)
+            .WithMessage(PasswordErrors.InvalidNewPassword.Description)
+            .Length(PasswordRules.MinLength, PasswordRules.MaxLength)
+            .WithErrorCode(PasswordErrors.InvalidNewPassword.Code)
+            .WithMessage(PasswordErrors.InvalidNewPassword.Description);
     }
 }

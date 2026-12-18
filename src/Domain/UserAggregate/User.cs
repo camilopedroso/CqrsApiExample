@@ -24,11 +24,6 @@ public sealed class User : AggregateRoot
     public const int SurnameMaxLength = 100;
     public const int EmailMaxLength = 256;
 
-    // As regras de senha valem para o que o cliente digita, que o domínio nunca vê: só o
-    // validator as checa. Ficam aqui para que o validator e as mensagens de erro as compartilhem.
-    public const int PasswordMinLength = 8;
-    public const int PasswordMaxLength = 128;
-
     // Espaço para o formato autodescritivo do hasher (algoritmo, iterações, salt, hash).
     public const int PasswordHashMaxLength = 256;
 
