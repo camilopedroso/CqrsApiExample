@@ -8,36 +8,41 @@ using CqrsApiExample.Domain.UserAggregate;
 namespace CqrsApiExample.Application.Common.Decorators;
 
 /// <summary>
-///     Aplica a regra de autorização que um request declara (<see cref="IAdminOnlyRequest"/>,
-///     <see cref="IOwnerOrAdminRequest"/>) e devolve <c>Auth.Forbidden</c> em vez de chamar
-///     o próximo handler quando o usuário atual não pode fazê-lo.
+///     Aplica a regra de autorização que um request declara
+///     (<see cref="IAdminOnlyRequest"/>, <see cref="IOwnerOrAdminRequest"/>)
+///     e devolve <c>Auth.Forbidden</c> em vez de chamar o próximo handler
+///     quando o usuário atual não pode fazê-lo.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Fica entre o <see cref="LoggingDecorator{TRequest, TResult}"/> e o
-///         <see cref="ValidationDecorator{TRequest, TResult}"/>
-///         (<c>Logging → Authorization → Validation → handler</c>): um request recusado ainda é logado
-///         com o seu código de erro, e quem não pode fazer um request não descobre nada pelos seus
-///         erros de validação.
+///         Fica entre o <see cref="LoggingDecorator{TRequest, TResult}"/> e
+///         o <see cref="ValidationDecorator{TRequest, TResult}"/>
+///         (<c>Logging → Authorization → Validation → handler</c>): um
+///         request recusado ainda é logado com o seu código de erro, e quem
+///         não pode fazer um request não descobre nada pelos seus erros de
+///         validação.
 ///     </para>
 ///     <para>
-///         A camada HTTP só sabe se há um token válido (a fallback policy). Qual usuário
-///         pode ver quais dados é uma regra de negócio, então fica aqui, junto dos casos de uso, e vale
-///         para qualquer um que chame os handlers, não só para os controllers. Requests sem marcador passam
-///         direto (cadastro, login).
+///         A camada HTTP só sabe se há um token válido (a fallback
+///         policy). Qual usuário pode ver quais dados é uma regra de
+///         negócio, então fica aqui, junto dos casos de uso, e vale para
+///         qualquer um que chame os handlers, não só para os controllers.
+///         Requests sem marcador passam direto (cadastro, login).
 ///     </para>
 ///     <para>
-///         Como o decorator de validação, devolve um resultado de falha pelo static abstract
-///         <c>TResult.Failure</c>, nunca uma exceção.
+///         Como o decorator de validação, devolve um resultado de falha
+///         pelo static abstract <c>TResult.Failure</c>, nunca uma exceção.
 ///     </para>
 /// </remarks>
 public sealed class AuthorizationDecorator<TRequest, TResult>(
-    IRequestHandler<TRequest, TResult> inner,
-    ICurrentUser currentUser) : IRequestHandler<TRequest, TResult>
-                                    where TRequest : IRequest<TResult>
-                                    where TResult : IFailureResult<TResult>
+    IRequestHandler<TRequest, TResult> innerHandler,
+    ICurrentUser currentUser)
+    : IRequestHandler<TRequest, TResult>
+    where TRequest : IRequest<TResult>
+    where TResult : IFailureResult<TResult>
 {
-    public async Task<TResult> Handle(TRequest request, CancellationToken cancellationToken)
+    public async Task<TResult> Handle(
+        TRequest request, CancellationToken cancellationToken)
     {
         Error? error = Authorize(request);
 
@@ -48,10 +53,14 @@ public sealed class AuthorizationDecorator<TRequest, TResult>(
             return TResult.Failure(errors);
         }
 
-        return await inner.Handle(request, cancellationToken);
+        // aqui, o innerHandler é o ValidationDecorator.
+        return await innerHandler.Handle(request, cancellationToken);
     }
 
-    /// <summary>O motivo pelo qual o request é recusado, ou <see langword="null"/> quando ele pode seguir.</summary>
+    /// <summary>
+    ///     O motivo pelo qual o request é recusado, ou
+    ///     <see langword="null"/> quando ele pode seguir.
+    /// </summary>
     private Error? Authorize(TRequest request)
     {
         bool hasRule = request is IAdminOnlyRequest or IOwnerOrAdminRequest;

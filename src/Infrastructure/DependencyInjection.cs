@@ -208,6 +208,7 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork>(CreateUnitOfWork);
         services.AddScoped<IUserQueries>(CreateUserQueries);
 
+        // *strategy*
         static IUserRepository CreateUserRepository(IServiceProvider provider)
         {
             IUserRepository inner = Select<IUserRepository, UserRepository, AdoUserRepository>(provider);
@@ -216,14 +217,17 @@ public static class DependencyInjection
             return new UserRepositoryInstrumentationDecorator(inner, instrumentation);
         }
 
+        // *strategy*
         static IUnitOfWork CreateUnitOfWork(IServiceProvider provider)
         {
             IUnitOfWork inner = Select<IUnitOfWork, UnitOfWork, AdoUnitOfWork>(provider);
             PersistenceInstrumentation instrumentation = provider.GetRequiredService<PersistenceInstrumentation>();
 
+            //*decorator*
             return new UnitOfWorkInstrumentationDecorator(inner, instrumentation);
         }
 
+        // *strategy*
         static IUserQueries CreateUserQueries(IServiceProvider provider)
         {
             IUserQueries inner = Select<IUserQueries, UserQueries, AdoUserQueries>(provider);

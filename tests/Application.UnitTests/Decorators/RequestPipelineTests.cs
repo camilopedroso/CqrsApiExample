@@ -98,12 +98,13 @@ public class RequestPipelineTests
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
     }
 
-    // Os decorators guardam o handler envolvido no parâmetro "inner" do construtor primário.
+    // Os decorators guardam o handler envolvido no parâmetro
+    // "innerHandler" do construtor primário.
     private static object InnerHandlerOf(object decorator)
     {
         var field = decorator.GetType()
                              .GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                             .Single(field => field.Name.Contains("inner"));
+                             .Single(field => field.Name.Contains("innerHandler"));
         return field.GetValue(decorator)!;
     }
 }

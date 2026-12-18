@@ -14,6 +14,7 @@ public interface IFailureResult<TSelf> where TSelf : IFailureResult<TSelf>
     IReadOnlyList<Error> Errors { get; }
 
     /// <summary>
+    /// *factory*
     ///     Cria um resultado de falha. É static abstract para que <c>ValidationDecorator</c> e
     ///     <c>AuthorizationDecorator</c> possam chamar <c>TResponse.Failure(errors)</c> num tipo
     ///     genérico sem reflection nem <c>dynamic</c>.

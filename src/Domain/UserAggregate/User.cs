@@ -57,6 +57,7 @@ public sealed class User : AggregateRoot
     public UserRole Role { get; private set; } = UserRole.Member;
 
     /// <summary>
+    /// *factory*
     ///     Cria um usuário, garantindo as invariantes do domínio, e levanta
     ///     <see cref="UserCreatedDomainEvent"/>.
     /// </summary>
