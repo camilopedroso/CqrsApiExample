@@ -43,8 +43,8 @@ internal static class DataModelMapper
         UserDataModel dataModel = new()
         {
             Id = user.Id,
-            Name = user.Name,
-            Surname = user.Surname,
+            Name = user.Name.Value,
+            Surname = user.Surname.Value,
             Email = user.Email.Value,
             PasswordHash = user.PasswordHash,
             Role = user.Role

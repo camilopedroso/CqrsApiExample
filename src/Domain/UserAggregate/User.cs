@@ -1,4 +1,3 @@
-using CqrsApiExample.Domain.Common.DomainErrors;
 using CqrsApiExample.Domain.Common.Models;
 using CqrsApiExample.Domain.Common.Results;
 using CqrsApiExample.Domain.UserAggregate.Events;
@@ -16,21 +15,18 @@ namespace CqrsApiExample.Domain.UserAggregate;
 ///     <c>UserDataModel</c> da Infrastructure, montado a partir deste
 ///     agregado pelo <c>DataModelMapper</c>. A tabela pode mudar sem mexer
 ///     aqui, e um agregado pode um dia vir de mais de uma tabela.
-///     O mapeamento reutiliza as constantes de tamanho máximo abaixo.
+///     O mapeamento reutiliza as constantes de tamanho máximo deste agregado
+///     e dos seus value objects (<see cref="Name"/>, <see cref="Surname"/>,
+///     <see cref="Email"/>).
 /// </remarks>
 public sealed class User : AggregateRoot
 {
-    // Compartilhadas com o mapeamento do EF (tamanho das colunas) e com os validators do
-    // FluentValidation, para que o banco, as checagens de entrada e as invariantes abaixo nunca divirjam.
-    public const int NameMaxLength = 100;
-    public const int SurnameMaxLength = 100;
-
     // Espaço para o formato autodescritivo do hasher (algoritmo, iterações, salt, hash).
     public const int PasswordHashMaxLength = 256;
 
     // Privado para que Create seja a única forma de criar um usuário válido
     // de fora da classe. O Id é gerado por Entity (Guid v7).
-    private User(string name, string surname, Email email, string passwordHash)
+    private User(Name name, Surname surname, Email email, string passwordHash)
     {
         Name = name;
         Surname = surname;
@@ -39,9 +35,9 @@ public sealed class User : AggregateRoot
     }
 
     // Setters privados: o estado só muda pelos métodos do próprio agregado.
-    public string Name { get; private set; }
-    public string Surname { get; private set; }
-    // Um value object: já chega validado e normalizado (veja Email.Create).
+    // Value objects: já chegam validados e normalizados (veja Create).
+    public Name Name { get; private set; }
+    public Surname Surname { get; private set; }
     public Email Email { get; private set; }
 
     /// <summary>
@@ -84,17 +80,23 @@ public sealed class User : AggregateRoot
         // códigos de erro são os mesmos, então a API responde igual seja qual for a camada que pegou o problema.
         List<Error> errors = [];
 
-        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > NameMaxLength)
+        // Cada regra mora no seu value object. Os três são criados antes de
+        // checar qualquer erro, para a resposta trazer todos os campos
+        // inválidos de uma vez, não só o primeiro.
+        Result<Name> nameResult = Name.Create(name);
+        Result<Surname> surnameResult = Surname.Create(surname);
+
+        if (nameResult.IsError)
         {
-            errors.Add(Errors.Users.InvalidName);
+            errors.AddRange(nameResult.Errors);
         }
 
-        if (string.IsNullOrWhiteSpace(surname) || surname.Trim().Length > SurnameMaxLength)
+        if (surnameResult.IsError)
         {
-            errors.Add(Errors.Users.InvalidSurname);
+            errors.AddRange(surnameResult.Errors);
         }
 
-        // A regra do email mora no próprio Email: obrigatório, tamanho
+        // O email também é normalizado: obrigatório, tamanho
         // máximo e normalização (sem espaços nas pontas, em minúsculas).
         // A unicidade não é checada aqui: ela precisa do banco
         // (ExistsByEmailAsync mais o índice único).
@@ -110,12 +112,11 @@ public sealed class User : AggregateRoot
             return errors;
         }
 
-        string trimmedName = name.Trim();
-        string trimmedSurname = surname.Trim();
-
+        Name validName = nameResult.Value;
+        Surname validSurname = surnameResult.Value;
         Email validEmail = emailResult.Value;
 
-        User user = new(trimmedName, trimmedSurname, validEmail, passwordHash);
+        User user = new(validName, validSurname, validEmail, passwordHash);
 
         // O evento só é registrado no agregado: nada é enviado e ninguém é avisado ainda.
         // Quando o command handler faz o commit, a unit of work o grava no outbox na mesma
@@ -124,11 +125,11 @@ public sealed class User : AggregateRoot
         // (por exemplo, o email de boas-vindas), pelo menos uma vez.
         // O evento leva os dados de que os handlers precisam, para que não tenham que carregar o usuário de novo.
         // Ele é gravado pelo nome completo do tipo: renomeá-lo, movê-lo ou mudar seu formato quebra as mensagens pendentes.
-        // O email vai como texto, não como Email: o evento é um contrato
-        // gravado no outbox, e um tipo do domínio no formato dele o tornaria
-        // mais frágil.
-        UserCreatedDomainEvent domainEvent =
-            new(user.Id, user.Name, user.Surname, user.Email.Value);
+        // Os valores vão como texto, não como value objects: o evento é um
+        // contrato gravado no outbox, e um tipo do domínio no formato dele o
+        // tornaria mais frágil.
+        UserCreatedDomainEvent domainEvent = new(
+            user.Id, user.Name.Value, user.Surname.Value, user.Email.Value);
 
         user.RaiseDomainEvent(domainEvent);
 

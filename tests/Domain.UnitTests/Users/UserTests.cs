@@ -1,6 +1,7 @@
 using CqrsApiExample.Domain.Common.DomainErrors;
 using CqrsApiExample.Domain.UserAggregate;
 using CqrsApiExample.Domain.UserAggregate.Events;
+using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 using FluentAssertions;
 
 namespace CqrsApiExample.Domain.UnitTests.Users;
@@ -17,8 +18,8 @@ public class UserTests
         // Assert
         result.IsError.Should().BeFalse();
         result.Value.Id.Should().NotBeEmpty();
-        result.Value.Name.Should().Be("John");
-        result.Value.Surname.Should().Be("Doe");
+        result.Value.Name.Value.Should().Be("John");
+        result.Value.Surname.Value.Should().Be("Doe");
         result.Value.Email.Value.Should().Be("john@doe.com");
     }
 
@@ -53,7 +54,7 @@ public class UserTests
     public void Create_Should_Return_All_Errors_When_Values_Are_Invalid()
     {
         // Act
-        var result = User.Create(" ", new string('a', User.SurnameMaxLength + 1), "", "hashed-password");
+        var result = User.Create(" ", new string('a', Surname.MaxLength + 1), "", "hashed-password");
 
         // Assert
         result.IsError.Should().BeTrue();

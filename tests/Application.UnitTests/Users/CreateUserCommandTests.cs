@@ -152,7 +152,7 @@ public class CreateUserCommandTests
     public void CreateUserCommandValidator_Should_Use_Domain_Max_Length()
     {
         // Act
-        var result = _validator.Validate(new CreateUserCommand(new string('a', User.NameMaxLength + 1),
+        var result = _validator.Validate(new CreateUserCommand(new string('a', Name.MaxLength + 1),
                                                                "Doe",
                                                                "john@doe.com", "password123"));
 

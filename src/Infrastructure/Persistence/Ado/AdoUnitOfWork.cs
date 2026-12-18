@@ -231,8 +231,8 @@ internal sealed class AdoUnitOfWork(
         SqlParameter[] parameters =
         [
             Parameter($"@{p}Id", SqlDbType.UniqueIdentifier, user.Id),
-            Parameter($"@{p}Name", SqlDbType.NVarChar, user.Name, User.NameMaxLength),
-            Parameter($"@{p}Surname", SqlDbType.NVarChar, user.Surname, User.SurnameMaxLength),
+            Parameter($"@{p}Name", SqlDbType.NVarChar, user.Name, Name.MaxLength),
+            Parameter($"@{p}Surname", SqlDbType.NVarChar, user.Surname, Surname.MaxLength),
             Parameter($"@{p}Email", SqlDbType.NVarChar, user.Email, Email.MaxLength),
             Parameter($"@{p}PasswordHash", SqlDbType.NVarChar, user.PasswordHash, User.PasswordHashMaxLength),
             // Pelo nome, como no mapeamento do EF (HasConversion<string>).

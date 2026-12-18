@@ -16,10 +16,10 @@ public static partial class Errors
                                                           description: "O id é obrigatório.",
                                                           field: nameof(User.Id));
         public static Error InvalidName => Error.Validation(code: "User.InvalidName",
-                                                            description: $"O nome é obrigatório e deve ter no máximo {User.NameMaxLength} caracteres.",
+                                                            description: $"O nome é obrigatório e deve ter no máximo {Name.MaxLength} caracteres.",
                                                             field: nameof(User.Name));
         public static Error InvalidSurname => Error.Validation(code: "User.InvalidSurname",
-                                                               description: $"O sobrenome é obrigatório e deve ter no máximo {User.SurnameMaxLength} caracteres.",
+                                                               description: $"O sobrenome é obrigatório e deve ter no máximo {Surname.MaxLength} caracteres.",
                                                                field: nameof(User.Surname));
         public static Error InvalidEmail => Error.Validation(code: "User.InvalidEmail",
                                                              description: $"O email é obrigatório, deve ser um endereço válido e ter no máximo {Email.MaxLength} caracteres.",

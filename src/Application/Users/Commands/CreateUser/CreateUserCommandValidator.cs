@@ -1,6 +1,5 @@
 using CqrsApiExample.Application.Common.Authentication;
 using CqrsApiExample.Domain.Common.DomainErrors;
-using CqrsApiExample.Domain.UserAggregate;
 using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 using FluentValidation;
 
@@ -22,7 +21,7 @@ namespace CqrsApiExample.Application.Users.Commands.CreateUser;
 ///     <para>
 ///         A validação acontece duas vezes de propósito: esta classe checa o formato da entrada, e
 ///         <c>User.Create</c> protege as invariantes do domínio. Os limites vêm das constantes da entidade
-///         (<c>User.NameMaxLength</c>...), as mesmas que o mapeamento do EF usa para o tamanho das
+///         (<c>Name.MaxLength</c>...), as mesmas que o mapeamento do EF usa para o tamanho das
 ///         colunas. Duas checagens existem só aqui: o formato do email e o tamanho do valor cru
 ///         (<c>User.Create</c> mede depois de tirar os espaços das pontas).
 ///     </para>
@@ -44,13 +43,13 @@ public sealed class CreateUserCommandValidator : AbstractValidator<CreateUserCom
         RuleFor(x => x.Name)
             .NotEmpty().WithErrorCode(Errors.Users.InvalidName.Code)
             .WithMessage(Errors.Users.InvalidName.Description)
-            .MaximumLength(User.NameMaxLength).WithErrorCode(Errors.Users.InvalidName.Code)
+            .MaximumLength(Name.MaxLength).WithErrorCode(Errors.Users.InvalidName.Code)
             .WithMessage(Errors.Users.InvalidName.Description);
 
         RuleFor(x => x.Surname)
             .NotEmpty().WithErrorCode(Errors.Users.InvalidSurname.Code)
             .WithMessage(Errors.Users.InvalidSurname.Description)
-            .MaximumLength(User.SurnameMaxLength).WithErrorCode(Errors.Users.InvalidSurname.Code)
+            .MaximumLength(Surname.MaxLength).WithErrorCode(Errors.Users.InvalidSurname.Code)
             .WithMessage(Errors.Users.InvalidSurname.Description);
 
         // As regras rodam em ordem, então as checagens baratas vêm primeiro. EmailAddress é uma checagem

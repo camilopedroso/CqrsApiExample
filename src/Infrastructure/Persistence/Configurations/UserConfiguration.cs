@@ -24,11 +24,11 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<UserDataModel
         builder.HasIndex(u => u.CreatedAt).IsClustered();
 
         builder.Property(u => u.Name)
-               .HasMaxLength(User.NameMaxLength)
+               .HasMaxLength(Name.MaxLength)
                .IsRequired();
 
         builder.Property(u => u.Surname)
-               .HasMaxLength(User.SurnameMaxLength)
+               .HasMaxLength(Surname.MaxLength)
                .IsRequired();
 
         // O tamanho vem do value object Email; o data model guarda o texto.
