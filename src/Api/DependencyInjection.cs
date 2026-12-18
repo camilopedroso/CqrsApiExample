@@ -228,7 +228,7 @@ public static class DependencyInjection
             string[] allowedOrigins = configuration.GetSection(AllowedOriginsKey).Get<string[]>() ?? [];
 
             cors.AddDefaultPolicy(policy => policy.WithOrigins(allowedOrigins)
-                                                  .WithMethods(HttpMethods.Get, HttpMethods.Post)
+                                                  .WithMethods(HttpMethods.Get, HttpMethods.Post, HttpMethods.Put)
                                                   .WithHeaders(HeaderNames.Authorization, HeaderNames.ContentType)
                                                   .WithExposedHeaders(HeaderNames.Location, HeaderNames.RetryAfter)
                                                   .SetPreflightMaxAge(TimeSpan.FromMinutes(10)));

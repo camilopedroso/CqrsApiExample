@@ -78,6 +78,40 @@ public class UserTests
 
     [Fact]
     [Trait("Category", "Domain")]
+    public void ChangeName_Should_Replace_Name_And_Surname_Trimmed()
+    {
+        // Arrange
+        var user = User.Create("John", "Doe", "john@doe.com", "hashed-password").Value;
+
+        // Act
+        var result = user.ChangeName("  Johnny ", " Smith  ");
+
+        // Assert
+        result.IsError.Should().BeFalse();
+        user.Name.Value.Should().Be("Johnny");
+        user.Surname.Value.Should().Be("Smith");
+    }
+
+    [Fact]
+    [Trait("Category", "Domain")]
+    public void ChangeName_Should_Return_All_Errors_And_Change_Nothing()
+    {
+        // Arrange
+        var user = User.Create("John", "Doe", "john@doe.com", "hashed-password").Value;
+
+        // Act: o nome é válido, o sobrenome não
+        var result = user.ChangeName("Johnny", " ");
+        var both = user.ChangeName("", new string('a', Surname.MaxLength + 1));
+
+        // Assert: um erro em qualquer campo não muda nenhum dos dois
+        result.Errors.Should().ContainSingle().Which.Should().Be(Errors.Users.InvalidSurname);
+        both.Errors.Should().Equal(Errors.Users.InvalidName, Errors.Users.InvalidSurname);
+        user.Name.Value.Should().Be("John");
+        user.Surname.Value.Should().Be("Doe");
+    }
+
+    [Fact]
+    [Trait("Category", "Domain")]
     public void Restore_Should_Keep_The_Stored_Values_Without_Raising_Events()
     {
         // Arrange

@@ -214,6 +214,45 @@ public abstract class UsersEndpointsContract(ApiFactory factory)
 
     [Fact]
     [Trait("Category", "Integration")]
+    public async Task ChangeUserName_Returns_200_And_Saves_The_Trimmed_Name()
+    {
+        // Arrange
+        var create = await _client.PostAsJsonAsync("/api/users",
+                                                    new CreateUserRequest("John", "Doe", NewEmail(), "password123"));
+        var created = await create.Content.ReadFromJsonAsync<UserResponse>();
+
+        // Act
+        var response = await _client.PutAsJsonAsync($"/api/users/{created!.Id}/name",
+                                                     new ChangeUserNameRequest(" Johnny ", "Smith"));
+
+        // Assert: a resposta e uma leitura nova trazem o nome gravado
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var changed = await response.Content.ReadFromJsonAsync<UserResponse>();
+        changed.Should().Be(created with { Name = "Johnny", Surname = "Smith" });
+
+        var fetched = await _client.GetFromJsonAsync<UserResponse>($"/api/users/{created.Id}");
+        fetched.Should().Be(changed);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task ChangeUserName_Returns_404_Or_400_Like_The_Other_Endpoints()
+    {
+        // Act
+        var missing = await _client.PutAsJsonAsync($"/api/users/{Guid.NewGuid()}/name",
+                                                    new ChangeUserNameRequest("Johnny", "Smith"));
+        var invalid = await _client.PutAsJsonAsync($"/api/users/{Guid.NewGuid()}/name",
+                                                    new ChangeUserNameRequest("", " "));
+
+        // Assert: a validação roda antes do handler, então o 400 vem mesmo
+        // para um id que não existe
+        await missing.ShouldBeProblemAsync(HttpStatusCode.NotFound, "User.NotFound");
+        await invalid.ShouldBeProblemAsync(HttpStatusCode.BadRequest,
+                                           "User.InvalidName", "User.InvalidSurname");
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public async Task GetUser_Returns_404_When_User_Does_Not_Exist()
     {
         // Act

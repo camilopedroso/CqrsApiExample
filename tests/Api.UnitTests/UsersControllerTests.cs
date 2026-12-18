@@ -2,6 +2,7 @@ using CqrsApiExample.Api.Controllers;
 using CqrsApiExample.Application.Common.Messaging;
 using CqrsApiExample.Application.Common.Paging;
 using CqrsApiExample.Application.Users;
+using CqrsApiExample.Application.Users.Commands.ChangeUserName;
 using CqrsApiExample.Application.Users.Commands.CreateUser;
 using CqrsApiExample.Application.Users.Queries.GetAllUsers;
 using CqrsApiExample.Application.Users.Queries.GetUserById;
@@ -23,6 +24,7 @@ public class UsersControllerTests
     private readonly Mock<IRequestHandler<GetAllUsersQuery, Result<PagedResult<UserDto>>>> _getAllUsers = new();
     private readonly Mock<IRequestHandler<GetUserByIdQuery, Result<UserDto>>> _getUserById = new();
     private readonly Mock<IRequestHandler<CreateUserCommand, Result<UserDto>>> _createUser = new();
+    private readonly Mock<IRequestHandler<ChangeUserNameCommand, Result<UserDto>>> _changeUserName = new();
 
     [Fact]
     [Trait("Category", "GetUsers")]
@@ -124,6 +126,46 @@ public class UsersControllerTests
         var problemDetails = (ProblemDetails)problemResult.Value!;
         problemDetails.Should().NotBeNull();
         problemDetails.Title.Should().Be(Errors.Users.UserNotFound.Description);
+        problemDetails.Type.Should().Be(Errors.Users.UserNotFound.Code);
+    }
+
+    [Fact]
+    [Trait("Category", "ChangeUserName")]
+    public async Task ChangeUserName_Returns_Ok_Result_With_UserResponse()
+    {
+        // Arrange: o command montado com o id da rota e o corpo
+        var user = new UserDto(Guid.NewGuid(), "Johnny", "Smith", "john@doe.com");
+        var request = new ChangeUserNameRequest("Johnny", "Smith");
+        var command = new ChangeUserNameCommand(user.Id, "Johnny", "Smith");
+        _changeUserName.Setup(h => h.Handle(command, It.IsAny<CancellationToken>()))
+                       .ReturnsAsync(user);
+
+        // Act
+        var result = await _controller.ChangeUserName(user.Id, request, _changeUserName.Object, CancellationToken.None);
+
+        // Assert
+        var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
+        var response = okResult.Value.Should().BeOfType<UserResponse>().Subject;
+        response.Should().Be(new UserResponse(user.Id, "Johnny", "Smith", "john@doe.com"));
+    }
+
+    [Fact]
+    [Trait("Category", "ChangeUserName")]
+    public async Task ChangeUserName_Returns_NotFound_ProblemResult_When_User_Does_Not_Exist()
+    {
+        // Arrange
+        var id = Guid.NewGuid();
+        var request = new ChangeUserNameRequest("Johnny", "Smith");
+        _changeUserName.Setup(h => h.Handle(It.IsAny<ChangeUserNameCommand>(), It.IsAny<CancellationToken>()))
+                       .ReturnsAsync(Errors.Users.UserNotFound);
+
+        // Act
+        var result = await _controller.ChangeUserName(id, request, _changeUserName.Object, CancellationToken.None);
+
+        // Assert
+        var problemResult = result.Should().BeOfType<ObjectResult>().Subject;
+        problemResult.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+        var problemDetails = problemResult.Value.Should().BeAssignableTo<ProblemDetails>().Subject;
         problemDetails.Type.Should().Be(Errors.Users.UserNotFound.Code);
     }
 

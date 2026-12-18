@@ -34,7 +34,7 @@ public class RequestPipelineTests
             .ToList();
 
         // Assert
-        handlerInterfaces.Should().HaveCount(4, "CreateUser, GetAllUsers, GetUserById and Login");
+        handlerInterfaces.Should().HaveCount(5, "ChangeUserName, CreateUser, GetAllUsers, GetUserById and Login");
         foreach (var handlerInterface in handlerInterfaces)
         {
             var outer = scope.ServiceProvider.GetRequiredService(handlerInterface);

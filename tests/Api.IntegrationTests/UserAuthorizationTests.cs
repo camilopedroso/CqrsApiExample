@@ -50,6 +50,25 @@ public sealed class UserAuthorizationTests(ApiFixture api)
 
     [Fact]
     [Trait("Category", "Integration")]
+    public async Task Member_Can_Change_Its_Own_Name_But_Not_Another_Users()
+    {
+        // Arrange
+        var me = await RegisterAsync();
+        var someoneElse = await RegisterAsync();
+        using var member = _factory.CreateAuthenticatedClient(me.Id, UserRole.Member);
+        var request = new ChangeUserNameRequest("Johnny", "Smith");
+
+        // Act
+        var own = await member.PutAsJsonAsync($"/api/users/{me.Id}/name", request);
+        var other = await member.PutAsJsonAsync($"/api/users/{someoneElse.Id}/name", request);
+
+        // Assert
+        own.StatusCode.Should().Be(HttpStatusCode.OK);
+        await other.ShouldBeProblemAsync(HttpStatusCode.Forbidden, "Auth.Forbidden");
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public async Task Member_Gets_403_Not_404_For_An_Id_That_Does_Not_Exist()
     {
         // Arrange

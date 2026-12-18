@@ -3,6 +3,7 @@ using CqrsApiExample.Api.Common.Security;
 using CqrsApiExample.Application.Common.Messaging;
 using CqrsApiExample.Application.Common.Paging;
 using CqrsApiExample.Application.Users;
+using CqrsApiExample.Application.Users.Commands.ChangeUserName;
 using CqrsApiExample.Application.Users.Commands.CreateUser;
 using CqrsApiExample.Application.Users.Queries.GetAllUsers;
 using CqrsApiExample.Application.Users.Queries.GetUserById;
@@ -153,6 +154,44 @@ public class UsersController : ApiControllerBase
             UserResponse response = createdUser.ToResponse();
 
             return CreatedAtAction(nameof(GetUser), routeValues, response);
+        }
+    }
+
+    /// <summary>
+    ///     PUT /api/users/{id}/name: troca o nome e o sobrenome. 200 com o
+    ///     usuário atualizado, 400 para entrada inválida, 404 User.NotFound.
+    ///     Um usuário só pode mudar o próprio nome (senão, 403
+    ///     Auth.Forbidden); um administrador pode mudar o de qualquer um.
+    /// </summary>
+    /// <remarks>
+    ///     PUT porque o recurso <c>name</c> é substituído inteiro (nome e
+    ///     sobrenome juntos), e repetir a mesma requisição dá o mesmo
+    ///     resultado.
+    /// </remarks>
+    [HttpPut("{id:guid}/name")]
+    [ProducesResponseType<UserResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    public async Task<IActionResult> ChangeUserName(
+        Guid id,
+        ChangeUserNameRequest request,
+        [FromServices] IRequestHandler<ChangeUserNameCommand, Result<UserDto>> handler,
+        CancellationToken cancellationToken)
+    {
+        // O id vem da rota; o nome e o sobrenome, do corpo.
+        ChangeUserNameCommand command = new(id, request.Name, request.Surname);
+
+        Result<UserDto> result = await handler.Handle(command, cancellationToken);
+
+        return result.Match(ToOkResponse, errors => Problem(errors));
+
+        IActionResult ToOkResponse(UserDto user)
+        {
+            UserResponse response = user.ToResponse();
+
+            return Ok(response);
         }
     }
 }

@@ -163,7 +163,7 @@ public sealed class User : AggregateRoot
     ///     Para que serve: os value objects já chegam validados, então as
     ///     invariantes continuam valendo.
     ///     Onde é usado: no <c>DataModelMapper.ToAggregate</c> da
-    ///     Infrastructure, quando um command precisar carregar um usuário.
+    ///     Infrastructure, quando um command carrega um usuário.
     /// </remarks>
     /// <exception cref="ArgumentException">
     ///     <paramref name="id"/> é <see cref="Guid.Empty"/> ou
@@ -180,6 +180,51 @@ public sealed class User : AggregateRoot
 
         User user = new(id, name, surname, email, passwordHash, role);
         return user;
+    }
+
+    /// <summary>
+    ///     Troca o nome e o sobrenome, garantindo as mesmas invariantes de
+    ///     <see cref="Create"/>.
+    /// </summary>
+    /// <remarks>
+    ///     Por quê os dois juntos: são uma única operação para quem usa a API
+    ///     ("mudar meu nome"), e um erro em qualquer um não muda nenhum.
+    ///     O que devolve: o próprio usuário quando dá certo, porque o
+    ///     <see cref="Result{TValue}"/> sempre carrega um valor; ou todos os
+    ///     erros, e então nada muda.
+    ///     Onde é usado: no <c>ChangeUserNameCommandHandler</c>, num usuário
+    ///     carregado pelo repositório; a unit of work grava a mudança.
+    /// </remarks>
+    /// <param name="name">O novo nome, como digitado.</param>
+    /// <param name="surname">O novo sobrenome, como digitado.</param>
+    public Result<User> ChangeName(string name, string surname)
+    {
+        List<Error> errors = [];
+
+        // Os dois são criados antes de checar os erros, para a resposta
+        // trazer os dois campos inválidos de uma vez, como no Create.
+        Result<Name> nameResult = Name.Create(name);
+        Result<Surname> surnameResult = Surname.Create(surname);
+
+        if (nameResult.IsError)
+        {
+            errors.AddRange(nameResult.Errors);
+        }
+
+        if (surnameResult.IsError)
+        {
+            errors.AddRange(surnameResult.Errors);
+        }
+
+        if (errors.Count > 0)
+        {
+            return errors;
+        }
+
+        Name = nameResult.Value;
+        Surname = surnameResult.Value;
+
+        return this;
     }
 
     /// <summary>
