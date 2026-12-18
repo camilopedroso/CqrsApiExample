@@ -26,7 +26,9 @@ public abstract class AggregateRoot : Entity
     {
     }
 
-    // Métodos em vez de uma propriedade, para que o EF Core nunca tente mapeá-los.
+    // Métodos em vez de uma propriedade: GetDomainEvents devolve uma cópia
+    // nova a cada chamada, e um método deixa isso claro (de uma propriedade,
+    // espera-se sempre o mesmo objeto).
 
     /// <summary>
     ///     Os eventos levantados e ainda não gravados no outbox. Devolve uma cópia, para que
