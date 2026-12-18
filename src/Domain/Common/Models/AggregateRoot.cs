@@ -16,6 +16,16 @@ public abstract class AggregateRoot : Entity
     // Não são persistidos como parte do agregado: só viajam até o outbox.
     private readonly List<IDomainEvent> _domainEvents = [];
 
+    // Os mesmos dois caminhos da Entity: um agregado novo (Id gerado) ou um
+    // que já existe (Id gravado).
+    protected AggregateRoot()
+    {
+    }
+
+    protected AggregateRoot(Guid id) : base(id)
+    {
+    }
+
     // Métodos em vez de uma propriedade, para que o EF Core nunca tente mapeá-los.
 
     /// <summary>

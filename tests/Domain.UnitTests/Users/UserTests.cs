@@ -78,6 +78,45 @@ public class UserTests
 
     [Fact]
     [Trait("Category", "Domain")]
+    public void Restore_Should_Keep_The_Stored_Values_Without_Raising_Events()
+    {
+        // Arrange
+        var id = Guid.CreateVersion7();
+        var name = Name.Create("John").Value;
+        var surname = Surname.Create("Doe").Value;
+        var email = Email.Create("john@doe.com").Value;
+
+        // Act
+        var user = User.Restore(id, name, surname, email, "stored-hash", UserRole.Admin);
+
+        // Assert: o Id é o gravado, e nenhum evento sai de uma leitura
+        user.Id.Should().Be(id);
+        user.Name.Should().Be(name);
+        user.Surname.Should().Be(surname);
+        user.Email.Should().Be(email);
+        user.PasswordHash.Should().Be("stored-hash");
+        user.Role.Should().Be(UserRole.Admin);
+        user.GetDomainEvents().Should().BeEmpty();
+    }
+
+    [Fact]
+    [Trait("Category", "Domain")]
+    public void Restore_Should_Throw_When_The_Id_Is_Empty()
+    {
+        // Arrange
+        var name = Name.Create("John").Value;
+        var surname = Surname.Create("Doe").Value;
+        var email = Email.Create("john@doe.com").Value;
+
+        // Act
+        var act = () => User.Restore(Guid.Empty, name, surname, email, "stored-hash", UserRole.Member);
+
+        // Assert
+        act.Should().Throw<ArgumentException>();
+    }
+
+    [Fact]
+    [Trait("Category", "Domain")]
     public void User_Should_Be_Equal_To_Itself()
     {
         // Arrange

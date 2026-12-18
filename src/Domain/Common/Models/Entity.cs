@@ -6,9 +6,23 @@ namespace CqrsApiExample.Domain.Common.Models;
 /// </summary>
 public abstract class Entity : IEquatable<Entity>
 {
+    // Uma entidade nova: gera o próprio Id (Guid v7, ordenado pelo tempo).
     protected Entity()
     {
         Id = Guid.CreateVersion7();
+    }
+
+    // Uma entidade que já existe, remontada com o Id que foi gravado (veja
+    // User.Restore). Guid.Empty é um bug de quem chama, não uma entrada.
+    protected Entity(Guid id)
+    {
+        if (id == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "Uma entidade que já existe precisa do seu Id.", nameof(id));
+        }
+
+        Id = id;
     }
 
     public Guid Id { get; private init; }

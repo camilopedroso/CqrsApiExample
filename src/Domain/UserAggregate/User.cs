@@ -34,6 +34,22 @@ public sealed class User : AggregateRoot
         PasswordHash = passwordHash;
     }
 
+    // Usado só por Restore: um usuário que já existe, com o Id e o papel
+    // gravados.
+    private User(Guid id,
+                 Name name,
+                 Surname surname,
+                 Email email,
+                 string passwordHash,
+                 UserRole role) : base(id)
+    {
+        Name = name;
+        Surname = surname;
+        Email = email;
+        PasswordHash = passwordHash;
+        Role = role;
+    }
+
     // Setters privados: o estado só muda pelos métodos do próprio agregado.
     // Value objects: já chegam validados e normalizados (veja Create).
     public Name Name { get; private set; }
@@ -133,6 +149,36 @@ public sealed class User : AggregateRoot
 
         user.RaiseDomainEvent(domainEvent);
 
+        return user;
+    }
+
+    /// <summary>
+    ///     Remonta um usuário que já existe, a partir do que foi gravado (a
+    ///     "reconstituição").
+    /// </summary>
+    /// <remarks>
+    ///     Por quê é diferente de <see cref="Create"/>: o usuário não está
+    ///     nascendo agora, então nenhum evento é levantado (senão o email de
+    ///     boas-vindas seria enviado a cada leitura), e o Id é o gravado.
+    ///     Para que serve: os value objects já chegam validados, então as
+    ///     invariantes continuam valendo.
+    ///     Onde é usado: no <c>DataModelMapper.ToAggregate</c> da
+    ///     Infrastructure, quando um command precisar carregar um usuário.
+    /// </remarks>
+    /// <exception cref="ArgumentException">
+    ///     <paramref name="id"/> é <see cref="Guid.Empty"/> ou
+    ///     <paramref name="passwordHash"/> está vazio: um bug de quem chama.
+    /// </exception>
+    public static User Restore(Guid id,
+                               Name name,
+                               Surname surname,
+                               Email email,
+                               string passwordHash,
+                               UserRole role)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(passwordHash);
+
+        User user = new(id, name, surname, email, passwordHash, role);
         return user;
     }
 

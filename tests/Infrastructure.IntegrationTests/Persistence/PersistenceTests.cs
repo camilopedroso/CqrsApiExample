@@ -4,6 +4,7 @@ using CqrsApiExample.Domain.UserAggregate;
 using CqrsApiExample.Domain.UserAggregate.Events;
 using CqrsApiExample.Domain.UserAggregate.ValueObjects;
 using CqrsApiExample.Infrastructure.Outbox;
+using CqrsApiExample.Infrastructure.Persistence.DataModels;
 using CqrsApiExample.Infrastructure.Persistence.Queries;
 using CqrsApiExample.Tests.Shared;
 using FluentAssertions;
@@ -113,6 +114,30 @@ public sealed class PersistenceTests(SqlServerFixture sqlServer) : IAsyncLifetim
         // Act & Assert
         (await repository.ExistsByEmailAsync(JohnEmail, default)).Should().BeTrue();
         (await repository.ExistsByEmailAsync(JaneEmail, default)).Should().BeFalse();
+    }
+
+    [Fact]
+    [Trait("Category", "Persistence")]
+    public async Task DataModelMapper_Should_Restore_The_Saved_User()
+    {
+        // Arrange: um admin gravado, com o email normalizado
+        var user = User.Create("John", "Doe", " John@Doe.COM ", "hashed-password").Value;
+        user.GrantAdmin();
+        await AddUserAsync(user);
+        await using var context = _database.CreateContext();
+        var saved = await context.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id);
+
+        // Act
+        var restored = DataModelMapper.ToAggregate(saved);
+
+        // Assert: o mesmo usuário (mesmo Id), com os mesmos valores, sem eventos
+        restored.Should().Be(user);
+        restored.Name.Should().Be(user.Name);
+        restored.Surname.Should().Be(user.Surname);
+        restored.Email.Should().Be(user.Email);
+        restored.PasswordHash.Should().Be("hashed-password");
+        restored.Role.Should().Be(UserRole.Admin);
+        restored.GetDomainEvents().Should().BeEmpty();
     }
 
     [Fact]
