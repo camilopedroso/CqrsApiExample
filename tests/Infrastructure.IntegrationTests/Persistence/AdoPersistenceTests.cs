@@ -236,6 +236,33 @@ public abstract class AdoPersistenceContract : IAsyncLifetime
 
     [Fact]
     [Trait("Category", "Persistence")]
+    public async Task GetByIdAsync_Should_Load_The_Aggregate_Like_EF_Core()
+    {
+        // Arrange: inserido pela unit of work do ADO.NET
+        var user = User.Create("John", "Doe", "john@doe.com", "stored-hash").Value;
+        user.GrantAdmin();
+        await AddUserAsync(user);
+        await using var context = _database.CreateContext();
+        var repository = _database.CreateAdoScope(_mode).Repository;
+
+        // Act
+        var fromAdo = await repository.GetByIdAsync(user.Id, default);
+        var fromEfCore = await _database.CreateEfScope(context).Repository.GetByIdAsync(user.Id, default);
+        var missing = await repository.GetByIdAsync(Guid.NewGuid(), default);
+
+        // Assert: os dois providers remontam o mesmo agregado, sem eventos
+        fromAdo.Should().Be(user);
+        fromAdo!.Name.Should().Be(fromEfCore!.Name);
+        fromAdo.Surname.Should().Be(fromEfCore.Surname);
+        fromAdo.Email.Should().Be(fromEfCore.Email);
+        fromAdo.PasswordHash.Should().Be("stored-hash");
+        fromAdo.Role.Should().Be(UserRole.Admin);
+        fromAdo.GetDomainEvents().Should().BeEmpty();
+        missing.Should().BeNull();
+    }
+
+    [Fact]
+    [Trait("Category", "Persistence")]
     public async Task GetCredentialsByEmailAsync_Should_Return_The_Stored_Hash_And_Role_Like_EF_Core()
     {
         // Arrange: inserido pela unit of work do ADO.NET, então a coluna do hash também é gravada por SQL escrito à mão

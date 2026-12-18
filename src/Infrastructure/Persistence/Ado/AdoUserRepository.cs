@@ -2,6 +2,7 @@ using System.Data;
 using CqrsApiExample.Application.Common.Interfaces.Persistence;
 using CqrsApiExample.Domain.UserAggregate;
 using CqrsApiExample.Domain.UserAggregate.ValueObjects;
+using CqrsApiExample.Infrastructure.Persistence.DataModels;
 using Microsoft.Data.SqlClient;
 
 namespace CqrsApiExample.Infrastructure.Persistence.Ado;
@@ -16,6 +17,24 @@ namespace CqrsApiExample.Infrastructure.Persistence.Ado;
 /// </remarks>
 internal sealed class AdoUserRepository(SqlConnectionFactory connections, AggregateChangeSet changes) : IUserRepository
 {
+    // As colunas de que o agregado precisa, pela chave primária. A
+    // auditoria fica de fora: ela não faz parte do User.
+    private const string GetByIdSql =
+        $"""
+         SELECT [Id], [Name], [Surname], [Email], [PasswordHash], [Role]
+         FROM [{Schemas.Accounts}].[Users]
+         WHERE [Id] = @Id
+         """;
+
+    // Posições das colunas em GetByIdSql: ler pelo ordinal evita a busca
+    // pelo nome, então estas precisam acompanhar a lista do SELECT.
+    private const int IdOrdinal = 0;
+    private const int NameOrdinal = 1;
+    private const int SurnameOrdinal = 2;
+    private const int EmailOrdinal = 3;
+    private const int PasswordHashOrdinal = 4;
+    private const int RoleOrdinal = 5;
+
     // O EXISTS para na primeira linha encontrada (pelo índice único de Email), e o CASE
     // transforma a resposta num bit, que o SqlClient lê como bool: um valor, nenhuma linha para ler.
     // A tabela é qualificada com o schema: as tabelas nunca ficam no dbo.
@@ -26,6 +45,44 @@ internal sealed class AdoUserRepository(SqlConnectionFactory connections, Aggreg
                      ELSE CAST(0 AS bit)
                 END
          """;
+
+    /// <summary>
+    ///     Carrega o usuário pela chave primária e o remonta como agregado
+    ///     (<see cref="DataModelMapper.ToAggregate"/>), ou <c>null</c>.
+    /// </summary>
+    public Task<User?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
+    {
+        // Uma leitura não altera nada, então repetir a tentativa inteira é seguro.
+        return AdoRetry.ExecuteAsync(GetByIdOnceAsync, cancellationToken);
+
+        async Task<User?> GetByIdOnceAsync(CancellationToken token)
+        {
+            await using SqlConnection connection = await connections.OpenAsync(token);
+            await using SqlCommand command = new(GetByIdSql, connection);
+
+            SqlParameter idParameter = new("@Id", SqlDbType.UniqueIdentifier)
+            {
+                Value = id
+            };
+            command.Parameters.Add(idParameter);
+
+            // SingleRow: no máximo uma linha, porque o id é a chave primária.
+            await using SqlDataReader reader =
+                await command.ExecuteReaderAsync(CommandBehavior.SingleRow, token);
+
+            bool found = await reader.ReadAsync(token);
+
+            if (!found)
+            {
+                return null;
+            }
+
+            UserDataModel dataModel = Read(reader);
+            User user = DataModelMapper.ToAggregate(dataModel);
+
+            return user;
+        }
+    }
 
     /// <summary>
     ///     A checagem rápida de email duplicado do <c>CreateUserCommandHandler</c>. Ela não substitui o
@@ -68,5 +125,29 @@ internal sealed class AdoUserRepository(SqlConnectionFactory connections, Aggreg
     public void Add(User user)
     {
         changes.Add(user);
+    }
+
+    /// <summary>
+    ///     Mapeia a linha atual para o data model, como o EF faria. Todas as
+    ///     colunas lidas são NOT NULL, então não é preciso checar DBNull.
+    /// </summary>
+    private static UserDataModel Read(SqlDataReader reader)
+    {
+        // Gravado pelo nome (veja UserConfiguration); um nome que este
+        // código não conhece falha aqui, de forma explícita.
+        string roleName = reader.GetString(RoleOrdinal);
+        UserRole role = Enum.Parse<UserRole>(roleName);
+
+        UserDataModel dataModel = new()
+        {
+            Id = reader.GetGuid(IdOrdinal),
+            Name = reader.GetString(NameOrdinal),
+            Surname = reader.GetString(SurnameOrdinal),
+            Email = reader.GetString(EmailOrdinal),
+            PasswordHash = reader.GetString(PasswordHashOrdinal),
+            Role = role
+        };
+
+        return dataModel;
     }
 }

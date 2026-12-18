@@ -31,11 +31,23 @@ internal sealed class UserRepositoryInstrumentationDecorator(IUserRepository inn
 {
     // A tag "operation" dos logs e da métrica: <interface sem I>.<método sem Async>.
     // Dashboards e consultas filtram por esses valores, então trate-os como um contrato.
+    private const string GetByIdOperation = "UserRepository.GetById";
     private const string ExistsByEmailOperation = "UserRepository.ExistsByEmail";
     private const string AddOperation = "UserRepository.Add";
 
     /// <summary>A implementação do provider que está sendo medida (exposta para os testes de DI).</summary>
     public IUserRepository Inner => inner;
+
+    /// <summary>
+    ///     Mede a leitura do usuário e a conversão em agregado, até ele chegar.
+    /// </summary>
+    public Task<User?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
+    {
+        return instrumentation.MeasureAsync(GetByIdOperation, CallInner);
+
+        // A chamada real, executada (e medida) pelo MeasureAsync.
+        Task<User?> CallInner() => inner.GetByIdAsync(id, cancellationToken);
+    }
 
     /// <summary>
     ///     Mede a ida e volta ao banco da checagem de email duplicado, até o resultado chegar.
@@ -51,7 +63,7 @@ internal sealed class UserRepositoryInstrumentationDecorator(IUserRepository inn
 
     /// <summary>
     ///     Mede só a parte em memória: nenhum dos providers toca no banco no Add
-    ///     (o EF Core passa a rastrear o usuário, o ADO.NET o guarda no change set). O insert
+    ///     (os dois guardam o usuário no AggregateChangeSet). O insert
     ///     é medido pelo <c>UnitOfWorkInstrumentationDecorator</c> como UnitOfWork.SaveChanges.
     /// </summary>
     public void Add(User user)

@@ -1,6 +1,7 @@
 using CqrsApiExample.Application.Common.Interfaces.Persistence;
 using CqrsApiExample.Domain.UserAggregate;
 using CqrsApiExample.Domain.UserAggregate.ValueObjects;
+using CqrsApiExample.Infrastructure.Persistence.DataModels;
 using Microsoft.EntityFrameworkCore;
 
 namespace CqrsApiExample.Infrastructure.Persistence.Repositories;
@@ -18,6 +19,24 @@ internal sealed class UserRepository(
     ApplicationDbContext context,
     AggregateChangeSet changes) : IUserRepository
 {
+    public async Task<User?> GetByIdAsync(
+        Guid id, CancellationToken cancellationToken)
+    {
+        // Sem tracking: o EF rastrearia o data model, não o agregado, e a
+        // unit of work ainda não grava alterações.
+        UserDataModel? dataModel = await context.Users
+                                                .AsNoTracking()
+                                                .SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
+
+        if (dataModel is null)
+        {
+            return null;
+        }
+
+        User user = DataModelMapper.ToAggregate(dataModel);
+        return user;
+    }
+
     public Task<bool> ExistsByEmailAsync(
         Email email, CancellationToken cancellationToken)
     {

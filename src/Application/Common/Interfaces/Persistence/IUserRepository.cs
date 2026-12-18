@@ -30,6 +30,25 @@ namespace CqrsApiExample.Application.Common.Interfaces.Persistence;
 /// </remarks>
 public interface IUserRepository
 {
+    /// <summary>
+    ///     Carrega o agregado de um usuário gravado, para um command que vai
+    ///     agir sobre ele.
+    /// </summary>
+    /// <remarks>
+    ///     Por quê existe, se as telas usam <c>IUserQueries.GetByIdAsync</c>:
+    ///     aquele devolve um read model (<c>UserDto</c>) para leitura; este
+    ///     devolve o <see cref="User"/>, com as suas regras, para escrita.
+    ///     O que vem: o agregado remontado (<c>User.Restore</c>), sem eventos.
+    ///     Ainda não há suporte a gravar alterações: a unit of work só
+    ///     insere. Mudar o usuário carregado e chamar
+    ///     <see cref="IUnitOfWork.SaveChangesAsync"/> não grava nada até o
+    ///     update ser implementado nos dois providers.
+    /// </remarks>
+    /// <param name="id">O id do usuário.</param>
+    /// <param name="cancellationToken">O token do request.</param>
+    /// <returns><see langword="null" /> quando nenhum usuário tem este id.</returns>
+    Task<User?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
+
     /// <summary>Se já existe um usuário gravado com este email.</summary>
     /// <remarks>
     ///     O caminho rápido para emails duplicados, checado antes de <see cref="Add" />. Ele não consegue

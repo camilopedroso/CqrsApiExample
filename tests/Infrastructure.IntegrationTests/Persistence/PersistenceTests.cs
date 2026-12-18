@@ -142,6 +142,29 @@ public sealed class PersistenceTests(SqlServerFixture sqlServer) : IAsyncLifetim
 
     [Fact]
     [Trait("Category", "Persistence")]
+    public async Task GetByIdAsync_Should_Load_The_Aggregate_Or_Null()
+    {
+        // Arrange
+        var user = User.Create("John", "Doe", "john@doe.com", "hashed-password").Value;
+        user.GrantAdmin();
+        await AddUserAsync(user);
+        await using var context = _database.CreateContext();
+        var repository = _database.CreateEfScope(context).Repository;
+
+        // Act
+        var loaded = await repository.GetByIdAsync(user.Id, default);
+        var missing = await repository.GetByIdAsync(Guid.NewGuid(), default);
+
+        // Assert: o agregado remontado, sem eventos (carregar não reenvia nada)
+        loaded.Should().Be(user);
+        loaded!.Email.Should().Be(JohnEmail);
+        loaded.Role.Should().Be(UserRole.Admin);
+        loaded.GetDomainEvents().Should().BeEmpty();
+        missing.Should().BeNull();
+    }
+
+    [Fact]
+    [Trait("Category", "Persistence")]
     public async Task UserQueries_Should_Return_Read_Models_Ordered_By_Creation_Without_Tracking()
     {
         // Arrange
