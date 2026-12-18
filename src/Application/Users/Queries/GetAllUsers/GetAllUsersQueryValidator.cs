@@ -1,5 +1,4 @@
 using CqrsApiExample.Application.Common.Paging;
-using CqrsApiExample.Domain.Common.DomainErrors;
 using FluentValidation;
 
 namespace CqrsApiExample.Application.Users.Queries.GetAllUsers;
@@ -16,12 +15,12 @@ public sealed class GetAllUsersQueryValidator : AbstractValidator<GetAllUsersQue
 
         RuleFor(x => x.Page)
             .GreaterThanOrEqualTo(PagedResult<UserDto>.FirstPage)
-            .WithErrorCode(Errors.Paging.InvalidPage.Code)
-            .WithMessage(Errors.Paging.InvalidPage.Description);
+            .WithErrorCode(PagingErrors.InvalidPage.Code)
+            .WithMessage(PagingErrors.InvalidPage.Description);
 
         RuleFor(x => x.PageSize)
             .InclusiveBetween(1, maxPageSize)
-            .WithErrorCode(Errors.Paging.InvalidPageSize(maxPageSize).Code)
-            .WithMessage(Errors.Paging.InvalidPageSize(maxPageSize).Description);
+            .WithErrorCode(PagingErrors.InvalidPageSize(maxPageSize).Code)
+            .WithMessage(PagingErrors.InvalidPageSize(maxPageSize).Description);
     }
 }
